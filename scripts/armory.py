@@ -99,6 +99,9 @@ NEVER = re.compile(r"test|event|halloween|xmass|xmas|new[_ ]?year|christmas|2k17
                    r"_bp\d|_bp_|arena|twitch|streamer|_r2\b|"
                    # Costume, not kit.
                    r"beard|mustache|santa|dedmoroz|pompon|jack_o_lantern|pumpkin", re.I)
+# Weapons make_weapons.py cannot put together (the CR 200DS: its cylinder, sight and grip float
+# loose in every build), left off the table.
+UNBUILDABLE = {"weapon_chiappa_rhino_200ds_9x19"}
 COLOUR_TWIN = re.compile(r"_(fde|blk|black|tan|tiger|coyote|od|olive|khaki|multicam)$", re.I)
 
 # Calibres no weapon on the table fires, or that are flares and turret rounds.
@@ -237,7 +240,7 @@ def catalogue(db):
         chain = db.chain(key)
         cls = next((c for c in chain if c in WEAPON_CLASSES), None)
         name = v["_name"]
-        if not cls or NEVER.search(name) or not db.built(key):
+        if not cls or NEVER.search(name) or name in UNBUILDABLE or not db.built(key):
             continue
         if not any(p.get("_encyclopedia") for p in db.presets.get(key, [])):
             continue  # turrets, and weapons the game has no build of
