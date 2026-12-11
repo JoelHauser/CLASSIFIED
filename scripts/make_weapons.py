@@ -343,6 +343,11 @@ def dependencies(streaming, prefab, depth=2):
     return found
 
 
+# Heavy meshes that are internals by name, though they reach out of the receiver's box (a
+# bolt carrier run back, a recoil spring, a shotgun's tube internals).
+INTERNALS = ("bolt", "spring", "internals", "carrier", "hammer", "firing_pin")
+
+
 class Part:
     """One item's prefab: its transforms by name, and its visible meshes in its own space."""
 
@@ -518,15 +523,40 @@ class Part:
             m = self.world[key]
             w = (np.c_[v, np.ones(len(v))] @ m.T)[:, :3]
             if self.weapon and self.root_part and lod == 0 and len(tris) > 1500 and base != self.template:
-                # Only a detailed version, and a heavy one: an internal part, mostly. Kept
-                # aside for a part that has nothing else (a handguard, a stock, an ACOG). The
-                # body named after the weapon is never internal (the MP-155's receiver).
+                # Only a detailed version, and a heavy one: an internal part, mostly (a bolt
+                # carrier). Kept aside, to be dropped below only if it is inside another part.
+                # The body named after the weapon is never internal (the MP-155's receiver).
                 heavy.append((base, w[idx]))
                 continue
             out.append((base, w[idx]))
         if not self.weapon:
             out = distinct(out)
-        return out or heavy
+        if heavy:
+            # An internal part sits inside another part's box (a receiver's); a heavy one that
+            # does not is a body the weapon has no lighter version of (the FN40GL's frame, the
+            # MSGL's front and back), and dropping it left a few switches floating. Biggest
+            # first, so what sits inside a body kept here goes.
+            def box(t):
+                q = t.reshape(-1, 3)
+                return q.min(axis=0), q.max(axis=0)
+
+            def inside(t, b):
+                lo, hi = box(t)
+                pad = 0.05 * (b[1] - b[0]) + 0.002
+                return bool(np.all(lo >= b[0] - pad) and np.all(hi <= b[1] + pad))
+
+            boxes = [(b, box(t)) for b, t in out]
+            for base, t in sorted(heavy, key=lambda h: -float(np.prod(np.ptp(h[1].reshape(-1, 3), axis=0) + 1e-3))):
+                holder = next((b for b, bx in boxes if inside(t, bx)), None)
+                if holder is None and any(w in base for w in INTERNALS):
+                    holder = "the receiver (by name)"
+                if holder is None:
+                    print(f"   kept heavy body {base}")
+                    out.append((base, t))
+                    boxes.append((base, box(t)))
+                else:
+                    print(f"   inside {holder}: {base}")
+        return out
 
 
 def distinct(meshes):
@@ -1214,16 +1244,54 @@ def edges_of(verts, faces, crease_degrees=32.0):
     return n, out
 
 
-def orient(verts, down=None):
+# The parts the bore runs through; where a gun has none of its own (an MP9's barrel is part of
+# its receiver), the housing round it. And the parts that hang below it.
+BORE = ("mod_barrel", "mod_muzzle")
+BORE_HOUSING = ("mod_reciever", "mod_handguard", "mod_gas_block", "mod_sight_rear", "mod_sight_front")
+BELOW_BORE = ("mod_pistol_grip", "mod_pistolgrip")
+
+
+def bore_parts(parts):
+    """The points of the bore's parts (see BORE), else of the weapon's own body (a PP-91 has no other), as (n, 3) arrays."""
+    return [p[2].reshape(-1, 3) for p in parts if p[0] in BORE] \
+        or [p[2].reshape(-1, 3) for p in parts if p[0] in BORE_HOUSING] \
+        or [p[2].reshape(-1, 3) for p in parts if p[0] == "weapon"]
+
+
+def bore_direction(parts):
     """
-    Barrel along +x (the longest side), top up +y, centred. Which of the other two sides is
-    height: the one the magazine and grip hang along from the bore (down, a vector in the
-    model's own space), when known; a PKM with its box and bipod is wider than it is tall.
+    Which way the bore runs, in the model's own space: the long direction of the barrel, else
+    of the receiver or slide (a pistol's barrel can be too short to tell), or None if neither
+    is clearly long.
+    """
+    for slots in (BORE, ("mod_reciever",)):
+        pts = [p[2].reshape(-1, 3) for p in parts if p[0] in slots]
+        if not pts:
+            continue
+        q = np.concatenate(pts)
+        if len(q) < 3:
+            continue
+        _, sv, vt = np.linalg.svd(q - q.mean(axis=0), full_matrices=False)
+        if sv[0] > 2.0 * sv[1]:
+            return vt[0]
+    return None
+
+
+def orient(verts, down=None, along=None):
+    """
+    Barrel along +x, top up +y, centred. The length is the axis the bore runs along (along, a
+    vector in the model's own space), when known, else the longest side: a pistol with a long
+    magazine or a stock can be taller than it is long. Which of the other two sides is
+    height: the one the magazine and grip hang along from the bore (down), when known; a PKM
+    with its box and bipod is wider than it is tall.
     """
     c = (verts.max(axis=0) + verts.min(axis=0)) / 2.0
     v = verts - c
     ext = np.ptp(v, axis=0)
-    order = np.argsort(-ext)
+    order = [int(a) for a in np.argsort(-ext)]
+    if along is not None:
+        first = int(np.argmax(np.abs(along)))
+        order = [first] + [a for a in order if a != first]
     long_axis, mid_axis, short_axis = order
     if down is not None and abs(down[short_axis]) > abs(down[mid_axis]):
         mid_axis, short_axis = short_axis, mid_axis
@@ -2079,10 +2147,11 @@ def make(iid, kind, preset, items, streaming, weapon, check=None, base=False):
     c = (verts.max(axis=0) + verts.min(axis=0)) / 2.0
     if weapon:
         # The pistol grip hangs straight down; a magazine may hang to one side (an M60's box).
-        hang = [p[2].reshape(-1, 3) for p in parts if p[0].startswith(("mod_pistol_grip", "mod_pistolgrip"))]             or [p[2].reshape(-1, 3) for p in parts if p[0] == "mod_magazine"]
-        bore = [p[2].reshape(-1, 3) for p in parts if p[0] in ("mod_barrel", "mod_muzzle")]
+        hang = [p[2].reshape(-1, 3) for p in parts if p[0].startswith(BELOW_BORE)] \
+            or [p[2].reshape(-1, 3) for p in parts if p[0] == "mod_magazine"]
+        bore = bore_parts(parts)
         down = np.concatenate(hang).mean(axis=0) - np.concatenate(bore).mean(axis=0) if hang and bore else None
-        verts, axes = orient(verts, down)
+        verts, axes = orient(verts, down, bore_direction(parts))
     else:
         verts, axes = verts - c, (0, 1, 2)
         verts, faces = stand(iid, kind, verts, faces)
@@ -2113,20 +2182,45 @@ def make(iid, kind, preset, items, streaming, weapon, check=None, base=False):
                     return p
             return None
         flip_x = flip_y = False
+        # A stock built into the weapon's own model (a PP-91's folding one) is a mesh named for it.
+        def is_stock(s, n):
+            return s.startswith("mod_stock") or (s == "weapon" and "stock" in n.lower())
+
+        def middle_of(slots):
+            pts = [p for s, n, p in each if s in slots and not (s == "weapon" and is_stock(s, n))]
+            return np.concatenate(pts).mean(axis=0) if pts else None
         muzzle = anchor("mod_muzzle") if anchor("mod_muzzle") is not None else anchor("mod_barrel")
         stock = anchor("mod_stock")
+        if stock is None:
+            own = [p for s, n, p in each if is_stock(s, n)]
+            stock = np.concatenate(own).mean(axis=0) if own else None
+        # The bore: the barrel, or where a gun has none of its own (an MP9, an SR-3M, a PM),
+        # its receiver and sights, never the middle of the whole model, which a long magazine
+        # or stock drags off.
+        bore_slots = {s for s, n, p in each if s in BORE} or {s for s, n, p in each if s in BORE_HOUSING} \
+            or {"weapon"}
+        line = middle_of(bore_slots)
+        if muzzle is None:
+            muzzle = line
+        # Top up: the optic sits above the bore, the grip (else the magazine) hangs below it.
+        grips = {s for s, n, p in each if s.startswith(BELOW_BORE)}
+        below = middle_of(grips or {"mod_magazine"})
+        bore_pts = [p for s, n, p in each if s in bore_slots and not (s == "weapon" and is_stock(s, n))]
         if muzzle is not None and stock is not None:
             flip_x = muzzle[0] < stock[0]
+        elif bore_pts and below is not None:
+            # No stock (a pistol): the muzzle is the end of the bore farther from the grip.
+            q = np.concatenate(bore_pts)[:, 0]
+            flip_x = abs(q.min() - below[0]) > abs(q.max() - below[0])
         elif muzzle is not None:
             flip_x = muzzle[0] < 0
-        # Top up: the magazine and grip hang below the line of the barrel.
-        grips = [p for slot, p in anchor_list if slot.split("|")[0].startswith(("mod_pistol_grip", "mod_pistolgrip"))]
-        below = grips or [p for p in (anchor("mod_magazine"),) if p is not None]
-        line = muzzle if muzzle is not None else np.zeros(3)
-        if anchor("mod_scope") is not None:
-            flip_y = anchor("mod_scope")[1] < line[1]
-        elif below:
-            flip_y = np.mean([p[1] for p in below]) > line[1]
+        sight = middle_of({"mod_scope"})
+        if line is None:
+            line = np.zeros(3)
+        if sight is not None:
+            flip_y = sight[1] < line[1]
+        elif below is not None:
+            flip_y = below[1] > line[1]
         sign = np.array([-1.0 if flip_x else 1.0, -1.0 if flip_y else 1.0, 1.0])
         verts = verts * sign
         anchor_list = [(slot, p * sign) for slot, p in anchor_list]
