@@ -1,3 +1,4 @@
+using BepInEx.Unity.IL2CPP;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -341,13 +342,9 @@ namespace CLASSIFIED
         internal static string Name(Faction faction) =>
             faction == Faction.Bear ? "BEAR" : faction == Faction.Usec ? "USEC" : "UNKNOWN";
 
-        internal static Color32 WithAlpha(Color32 color, byte alpha) => new Color32(color.r, color.g, color.b, alpha);
+        internal static Color32 WithAlpha(Color32 color, byte alpha) => new Color32 { r = color.r, g = color.g, b = color.b, a = alpha };
 
-        private static Color32 Hex(string hex) => new Color32(
-            Convert.ToByte(hex.Substring(0, 2), 16),
-            Convert.ToByte(hex.Substring(2, 2), 16),
-            Convert.ToByte(hex.Substring(4, 2), 16),
-            255);
+        private static Color32 Hex(string hex) => new Color32 { r = Convert.ToByte(hex.Substring(0, 2), 16), g = Convert.ToByte(hex.Substring(2, 2), 16), b = Convert.ToByte(hex.Substring(4, 2), 16), a = 255 };
     }
 
     internal enum NoticeKind
@@ -760,7 +757,7 @@ namespace CLASSIFIED
             }
             return ":: " + line
                 .Replace("{hex}", _random.Next(0x1000, 0x10000).ToString("X4"))
-                .Replace("{mods}", BepInEx.Bootstrap.Chainloader.PluginInfos.Count.ToString())
+                .Replace("{mods}", BepInEx.Unity.IL2CPP.IL2CPPChainloader.Instance.Plugins.Count.ToString())
                 .Replace("{emp}", $"{_random.Next(1, 100):00}-{_random.Next(1000, 10000)}")
                 .Replace("{pct}", _random.Next(40, 100).ToString())
                 .Replace("{n}", _random.Next(2, 999).ToString());

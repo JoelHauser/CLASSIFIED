@@ -1,3 +1,4 @@
+using Il2CppInterop.Runtime;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -33,6 +34,8 @@ namespace CLASSIFIED
     /// </summary>
     internal partial class Overlay : MonoBehaviour
     {
+        public Overlay(System.IntPtr pointer) : base(pointer) { }
+
         private enum Phase
         {
             Hidden,
@@ -251,13 +254,13 @@ namespace CLASSIFIED
             if (_instance._phase == Phase.Hidden)
             {
                 _instance.StartLoading(null);
-                ClassifiedPlugin.Log.LogInfo("Back from the raid: the terminal is showing the way to the main menu.");
+                ClassifiedPlugin.Logger.LogInfo("Back from the raid: the terminal is showing the way to the main menu.");
             }
         }
 
         private static void Create(TMP_FontAsset font, Material material)
         {
-            var go = new GameObject("ClassifiedLoading", typeof(RectTransform), typeof(CanvasGroup));
+            var go = Il2CppCompat.NewObject("ClassifiedLoading", Il2CppType.Of<RectTransform>(), Il2CppType.Of<CanvasGroup>());
             DontDestroyOnLoad(go);
             _instance = go.AddComponent<Overlay>();
             // Build colours from a palette; each run rolls its own anyway. Not recorded as seen:
@@ -265,7 +268,7 @@ namespace CLASSIFIED
             _instance.Roll(record: false);
             var clock = System.Diagnostics.Stopwatch.StartNew();
             _instance.Build(font, material);
-            ClassifiedPlugin.Log.LogInfo($"Terminal built in {clock.Elapsed.TotalMilliseconds:0.0} ms.");
+            ClassifiedPlugin.Logger.LogInfo($"Terminal built in {clock.Elapsed.TotalMilliseconds:0.0} ms.");
         }
 
         /// <summary>
@@ -312,7 +315,7 @@ namespace CLASSIFIED
                 }
             }
             // The ticker's length depends on the font.
-            _laidOutSize = Vector2.zero;
+            _laidOutSize = UMath.Vector2Zero;
         }
 
         /// <summary>BEAR's terminal speaks Russian (spelt in Latin letters if the font has no Cyrillic); the others English.</summary>
@@ -335,7 +338,7 @@ namespace CLASSIFIED
 
         private void Build(TMP_FontAsset font, Material material)
         {
-            _rect = (RectTransform)transform;
+            _rect = transform.Cast<RectTransform>();
             _font = font;
             _material = material;
             CheckCyrillic();
@@ -410,9 +413,9 @@ namespace CLASSIFIED
                 _segments[i] = MakeImage("Segment" + i, r, Faint);
                 _segmentFills[i] = MakeImage("Fill", _segments[i].transform, Accent);
                 RectTransform fill = _segmentFills[i].rectTransform;
-                fill.anchorMin = Vector2.zero;
-                fill.anchorMax = new Vector2(0f, 1f);
-                fill.offsetMin = fill.offsetMax = Vector2.zero;
+                fill.anchorMin = UMath.Vector2Zero;
+                fill.anchorMax = new Vector2 { x = 0f, y = 1f };
+                fill.offsetMin = fill.offsetMax = UMath.Vector2Zero;
             }
             BuildSolidBar(r);
 
@@ -445,25 +448,25 @@ namespace CLASSIFIED
                 _tearEdges[b * 2].gameObject.SetActive(false);
                 _tearEdges[b * 2 + 1].gameObject.SetActive(false);
             }
-            _dropout = MakeImage("Dropout", c, Color.black);
+            _dropout = MakeImage("Dropout", c, UMath.ToColor32(UMath.ColorBlack));
             Stretch(_dropout.rectTransform);
             _dropout.gameObject.SetActive(false);
 
-            _scanlines = MakeRaw("Scanlines", c, Art.Scanlines, new Color32(0, 0, 0, 70));
+            _scanlines = MakeRaw("Scanlines", c, Art.Scanlines, new Color32 { r = 0, g = 0, b = 0, a = 70 });
             Stretch(_scanlines.rectTransform);
             _band = MakeRaw("Band", c, Art.Band, Accent);
             Isolate(_band);
             BuildCountdownAlert(r, c);
 
             // The intro's covers, over the content.
-            _shutterTop = MakeImage("ShutterTop", transform, Color.black).rectTransform;
-            _shutterBottom = MakeImage("ShutterBottom", transform, Color.black).rectTransform;
-            _powerLine = MakeImage("PowerLine", transform, Color.white);
+            _shutterTop = MakeImage("ShutterTop", transform, UMath.ToColor32(UMath.ColorBlack)).rectTransform;
+            _shutterBottom = MakeImage("ShutterBottom", transform, UMath.ToColor32(UMath.ColorBlack)).rectTransform;
+            _powerLine = MakeImage("PowerLine", transform, UMath.ToColor32(UMath.ColorWhite));
             _introTitle = MakeText("IntroTitle", transform, TextAlignmentOptions.Center, Text);
             _introTitle.text = "CLASSIFIED";
             _introSub = MakeText("IntroSub", transform, TextAlignmentOptions.Center, Accent);
             BuildIntros();
-            _flash = MakeImage("Flash", transform, Color.white);
+            _flash = MakeImage("Flash", transform, UMath.ToColor32(UMath.ColorWhite));
             Stretch(_flash.rectTransform);
             _flash.gameObject.SetActive(false);
             BuildCaption();
@@ -527,39 +530,39 @@ namespace CLASSIFIED
         private void ApplyVariant()
         {
             Theme theme = _variant.Theme;
-            _background.color = Ink;
-            _glow.color = Glow;
-            _emblemGlow.color = Primary;
-            _alertGlow.color = Warn;
+            _background.color = UMath.ToColor(Ink);
+            _glow.color = UMath.ToColor(Glow);
+            _emblemGlow.color = UMath.ToColor(Primary);
+            _alertGlow.color = UMath.ToColor(Warn);
             ColourCountdownAlert();
-            _wordmark.color = Text;
-            _wordmarkGhost.color = _labelGhost.color = Theme.WithAlpha(Accent, 180);
-            _wordmarkSplit.color = _labelSplit.color = Theme.WithAlpha(theme.Split, 150);
-            _subtitle.color = Accent;
-            _stepCounter.color = _percent.color = Dim;
-            _currentLabel.color = _currentTime.color = Text;
-            _currentDetail.color = _logLabels.color = _logTimes.color = Dim;
-            _chatter.color = Theme.WithAlpha(Dim, 170);
-            _topLeft.color = _topRight.color = _bottomLeft.color = _bottomRight.color = Dim;
+            _wordmark.color = UMath.ToColor(Text);
+            _wordmarkGhost.color = _labelGhost.color = UMath.ToColor(Theme.WithAlpha(Accent, 180));
+            _wordmarkSplit.color = _labelSplit.color = UMath.ToColor(Theme.WithAlpha(theme.Split, 150));
+            _subtitle.color = UMath.ToColor(Accent);
+            _stepCounter.color = _percent.color = UMath.ToColor(Dim);
+            _currentLabel.color = _currentTime.color = UMath.ToColor(Text);
+            _currentDetail.color = _logLabels.color = _logTimes.color = UMath.ToColor(Dim);
+            _chatter.color = UMath.ToColor(Theme.WithAlpha(Dim, 170));
+            _topLeft.color = _topRight.color = _bottomLeft.color = _bottomRight.color = UMath.ToColor(Dim);
             foreach (Image fill in _segmentFills)
             {
-                fill.color = Accent;
+                fill.color = UMath.ToColor(Accent);
             }
             foreach (Image segment in _segments)
             {
-                segment.color = Faint;
+                segment.color = UMath.ToColor(Faint);
             }
             foreach (Image fill in _tearFills)
             {
-                fill.color = Theme.WithAlpha(Accent, 14);
+                fill.color = UMath.ToColor(Theme.WithAlpha(Accent, 14));
             }
             foreach (Image edge in _tearEdges)
             {
-                edge.color = Theme.WithAlpha(Accent, 110);
+                edge.color = UMath.ToColor(Theme.WithAlpha(Accent, 110));
             }
             _scanlines.gameObject.SetActive(theme.Scanlines);
             _band.gameObject.SetActive(theme.Scanlines);
-            _band.color = Theme.WithAlpha(Accent, 10);
+            _band.color = UMath.ToColor(Theme.WithAlpha(Accent, 10));
             _wordmark.text = _wordmarkGhost.text = _wordmarkSplit.text = theme.Wordmark;
             _introTitle.text = theme.Wordmark;
             _topLeft.text = Cyr(_variant.Header);
@@ -567,7 +570,7 @@ namespace CLASSIFIED
             _bootSubtitle = !(StartupTracker.Current >= (int)StepId.Connect);
             _subtitle.text = Subtitle(_bootSubtitle);
             ApplyStyle();
-            ClassifiedPlugin.Log.LogInfo(
+            ClassifiedPlugin.Logger.LogInfo(
                 $"Terminal: {theme.Id} ({_variant.Layout} layout, {_variant.Backdrop}, {_variant.Frame} frame, {_variant.Intro} intro, {_variant.Bar} bar, {_variant.Outro} ending), glitches {_variant.Glitches}, line '{_variant.GrantText}'"
                 + (_variant.FakeDenial ? ", fake denial" : string.Empty)
                 + $", {_variant.Notices.Length} notices.");
@@ -595,8 +598,8 @@ namespace CLASSIFIED
             _shownFraction = 0f;
             _ringProgressDrawn = -1f;
             _slow = false;
-            _emblem.localScale = Vector3.one;
-            _laidOutSize = Vector2.zero;
+            _emblem.localScale = UMath.Vector3One;
+            _laidOutSize = UMath.Vector2Zero;
             _group.alpha = CoversAtOnce && !_showreel ? 1f : 0f;
             ResetFx();
             Roll();
@@ -710,7 +713,7 @@ namespace CLASSIFIED
                 ShowLabel("> " + _grantText, Accent);
             }
             _currentTime.text = string.Empty;
-            _currentTime.color = Text;
+            _currentTime.color = UMath.ToColor(Text);
             _currentDetail.text = string.Empty;
             _chatter.text = Words(":: ЖЕЛАЕМ УСПЕХОВ В СЛУЖБЕ", ":: HAVE A PRODUCTIVE DAY");
             _chatter.maxVisibleCharacters = 0;
@@ -744,7 +747,7 @@ namespace CLASSIFIED
 
             float real = Time.unscaledTime;
             // A preview can run slower or faster, or freeze.
-            _frameDt = Mathf.Min(Time.unscaledDeltaTime, MaxFrameStep) * PreviewSpeed;
+            _frameDt = UMath.Min(Time.unscaledDeltaTime, MaxFrameStep) * PreviewSpeed;
             _animClock += _frameDt;
             float t = _animClock;
             StandInFor(_phase);
@@ -752,7 +755,7 @@ namespace CLASSIFIED
             {
                 StartupTracker.NoteFrame(Time.unscaledDeltaTime);
                 // A pretend load runs on the preview's clock, which can also hold it where it is.
-                StartupTracker.PreviewAdvance(_previewHold ? 0f : Mathf.Min(Time.unscaledDeltaTime, 0.1f) * PreviewSpeed);
+                StartupTracker.PreviewAdvance(_previewHold ? 0f : UMath.Min(Time.unscaledDeltaTime, 0.1f) * PreviewSpeed);
                 CompleteCrossfade();
                 WatchGame(real);
                 if (_phase == Phase.Hidden)
@@ -771,15 +774,15 @@ namespace CLASSIFIED
                 ApplyEmblemGlow(true);
             }
 
-            Vector2 size = _rect.rect.size;
-            if ((size - _laidOutSize).sqrMagnitude > 0.25f || _laidOutFirstStep != StartupTracker.FirstStep)
+            Vector2 size = UMath.Size(_rect.rect);
+            if (UMath.SqrMagnitude((UMath.Sub(size, _laidOutSize))) > 0.25f || _laidOutFirstStep != StartupTracker.FirstStep)
             {
                 _laidOutSize = size;
                 _laidOutFirstStep = StartupTracker.FirstStep;
                 EndFx();
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 Layout(size);
-                ClassifiedPlugin.Log.LogInfo($"Terminal laid out ({_variant.Theme.Id}, {_layout}) in {clock.Elapsed.TotalMilliseconds:0.0} ms.");
+                ClassifiedPlugin.Logger.LogInfo($"Terminal laid out ({_variant.Theme.Id}, {_layout}) in {clock.Elapsed.TotalMilliseconds:0.0} ms.");
             }
 
             // The intro runs on drawn frames, not the clock: the first seconds of a launch are full
@@ -813,7 +816,7 @@ namespace CLASSIFIED
             {
                 _group.alpha = _showreel ? ShowreelAlpha()
                     : CoversAtOnce ? 1f
-                    : Mathf.Clamp01(_introClock * (_variant.Intro == IntroKind.Fade ? 3f : 8f));
+                    : UMath.Clamp01(_introClock * (_variant.Intro == IntroKind.Fade ? 3f : 8f));
                 UpdateProgress(StartupTracker.Fraction());
                 UpdateSteps(t);
                 UpdateChatter(t);
@@ -852,7 +855,7 @@ namespace CLASSIFIED
                 if (_revealAt < 0f)
                 {
                     _smoothFrames = dt < SmoothFrame ? _smoothFrames + 1 : 0;
-                    _held += Mathf.Min(dt, SmoothFrame);
+                    _held += UMath.Min(dt, SmoothFrame);
                     bool settled = _smoothFrames >= SmoothFramesNeeded && _held >= GrantedHold;
                     if (!settled && realTime - _grantedAt <= MaxHold)
                     {
@@ -883,7 +886,7 @@ namespace CLASSIFIED
             }
 
             _fadeProgress += _frameDt / OutroTime;
-            return Mathf.Clamp01(_fadeProgress);
+            return UMath.Clamp01(_fadeProgress);
         }
 
         /// <summary>Decides when loading is over, or when to stand aside for the game.</summary>
@@ -950,7 +953,7 @@ namespace CLASSIFIED
             }
             else if (StartupTracker.Kind == RunKind.Return && StartupTracker.Elapsed > ReturnGiveUpAfter)
             {
-                ClassifiedPlugin.Log.LogWarning("Back from the raid: the main menu never showed; stepping aside.");
+                ClassifiedPlugin.Logger.LogWarning("Back from the raid: the main menu never showed; stepping aside.");
                 Grant(realTime);
             }
         }
@@ -964,9 +967,9 @@ namespace CLASSIFIED
             _scanlines.uvRect = new Rect(0f, 0f, 1f, size.y / 3f);
             Place(_band.rectTransform, 0f, 0f, size.x, 260f * u);
 
-            float inset = Mathf.Round(48f * u);
-            float arm = Mathf.Round(46f * u);
-            float width = Mathf.Max(2f, Mathf.Round(2f * u));
+            float inset = UMath.Round(48f * u);
+            float arm = UMath.Round(46f * u);
+            float width = UMath.Max(2f, UMath.Round(2f * u));
             DrawChrome(size, inset, arm, width);
 
             PlanLayout(size, inset, out Vector2 brand, out float bs,
@@ -974,7 +977,7 @@ namespace CLASSIFIED
 
             // Emblem: the faction's insignia, in pieces that fly together.
             _brandScale = bs;
-            _emblem.anchoredPosition = new Vector2(Mathf.Round(brand.x), Mathf.Round(brand.y + 175f * u * bs));
+            _emblem.anchoredPosition = new Vector2 { x = UMath.Round(brand.x), y = UMath.Round(brand.y + 175f * u * bs) };
             LayoutGlows(size, u);
             Place(_alertGlow.rectTransform, 0f, 0f, 520f * u, 520f * u);
             // Its farthest corner 70 units out: clear of the innermost frame, at 86.
@@ -993,7 +996,7 @@ namespace CLASSIFIED
             SetText(_wordmarkSplit, brand.x, wordY, wordWidth, 60f * u * bs, 50f * u * bs, 26f);
             SetText(_subtitle, brand.x, subY, wordWidth, 24f * u, 15f * u, 10f);
 
-            barWidth = _barWidth = Mathf.Round(barWidth);
+            barWidth = _barWidth = UMath.Round(barWidth);
             float barTop = ry - 98f * u;
             SetText(_stepCounter, rx - barWidth * 0.25f, barTop + 20f * u, barWidth * 0.5f, 18f * u, 13f * u, 8f);
             SetText(_percent, rx + barWidth * 0.25f, barTop + 20f * u, barWidth * 0.5f, 18f * u, 13f * u, 8f);
@@ -1038,15 +1041,15 @@ namespace CLASSIFIED
         /// </summary>
         private void LayoutGlows(Vector2 size, float u)
         {
-            int w = Mathf.RoundToInt(size.x);
-            int h = Mathf.RoundToInt(size.y);
+            int w = UMath.RoundToInt(size.x);
+            int h = UMath.RoundToInt(size.y);
             // The screen glow: centred 60 units above the middle, 1.3 by 1.5 screens across.
             // Six alpha steps of noise: drawn at about 0.8 strength, the units' glows move
             // the screen by 0.18 to 0.32 of a step per alpha step, so this is one to two steps.
             bool glow = _glowBake.Request(w, h, w * 0.5f, h * 0.5f + 60f * u, size.x * 0.65f, size.y * 0.75f, GlowNoise);
             ApplyGlow(glow);
             // The logo's glow, brighter against what is under it: 0.5 to 0.8 of a step per alpha step.
-            int e = Mathf.Max(2, Mathf.RoundToInt(460f * u * _brandScale));
+            int e = UMath.Max(2, UMath.RoundToInt(460f * u * _brandScale));
             bool emblem = _emblemBake.Request(e, e, e * 0.5f, e * 0.5f, e * 0.5f, e * 0.5f, EmblemNoise);
             ApplyEmblemGlow(emblem);
         }
@@ -1077,10 +1080,10 @@ namespace CLASSIFIED
                 _emblemGlow.texture = _emblemBake.Texture;
                 // Sized so one texel is one screen pixel at the logo's scale.
                 RectTransform rect = _emblemGlow.rectTransform;
-                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-                rect.anchoredPosition = Vector2.zero;
-                local = _emblemBake.Texture.width / Mathf.Max(0.01f, _brandScale);
-                rect.sizeDelta = new Vector2(local, local);
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2 { x = 0.5f, y = 0.5f };
+                rect.anchoredPosition = UMath.Vector2Zero;
+                local = _emblemBake.Texture.width / UMath.Max(0.01f, _brandScale);
+                rect.sizeDelta = new Vector2 { x = local, y = local };
             }
             else
             {
@@ -1097,32 +1100,32 @@ namespace CLASSIFIED
             float stagger = count > 1 ? 0.36f / (count - 1) : 0f;
             for (int i = 0; i < count; i++)
             {
-                float own = Mathf.Clamp01((elapsed - i * stagger) / 0.7f);
-                float ease = 1f - Mathf.Pow(1f - own, 3f);
+                float own = UMath.Clamp01((elapsed - i * stagger) / 0.7f);
+                float ease = 1f - UMath.Pow(1f - own, 3f);
                 _insignia.Place(i, 70f * _u * (1f - ease), ease);
             }
 
-            float frame = 1f - Mathf.Pow(1f - Mathf.Clamp01(elapsed / 0.9f), 3f);
+            float frame = 1f - UMath.Pow(1f - UMath.Clamp01(elapsed / 0.9f), 3f);
             AnimateFrame(t, frame);
-            float glow = 0.22f + 0.08f * Mathf.Sin(t * 2.2f) + 0.25f * _beat;
-            _emblemGlow.canvasRenderer.SetAlpha(glow * frame * Mathf.Lerp(0.6f, 1f, _mood));
-            _alertGlow.canvasRenderer.SetAlpha(_alert * (0.28f + 0.12f * Mathf.Sin(t * 5f)));
+            float glow = 0.22f + 0.08f * UMath.Sin(t * 2.2f) + 0.25f * _beat;
+            _emblemGlow.canvasRenderer.SetAlpha(glow * frame * UMath.Lerp(0.6f, 1f, _mood));
+            _alertGlow.canvasRenderer.SetAlpha(_alert * (0.28f + 0.12f * UMath.Sin(t * 5f)));
             if (_phase == Phase.Loading)
             {
-                _emblem.localScale = Vector3.one * (_brandScale * (1f + 0.035f * _beat));
+                _emblem.localScale = UMath.Mul(UMath.Vector3One, (_brandScale * (1f + 0.035f * _beat)));
             }
         }
 
         private void UpdateProgress(float fraction)
         {
-            _shownFraction = Mathf.Lerp(_shownFraction, fraction, 1f - Mathf.Exp(-_frameDt * 6f));
+            _shownFraction = UMath.Lerp(_shownFraction, fraction, 1f - UMath.Exp(-_frameDt * 6f));
             if (fraction >= 1f && 1f - _shownFraction < 0.002f)
             {
                 _shownFraction = 1f;
             }
 
             // The ring is redrawn only when it has visibly moved.
-            if (Mathf.Abs(_shownFraction - _ringProgressDrawn) > 0.002f || (_shownFraction >= 1f && _ringProgressDrawn < 1f))
+            if (UMath.Abs(_shownFraction - _ringProgressDrawn) > 0.002f || (_shownFraction >= 1f && _ringProgressDrawn < 1f))
             {
                 _ringProgressDrawn = _shownFraction;
                 _ringProgress.Clear();
@@ -1135,7 +1138,7 @@ namespace CLASSIFIED
             {
                 return;
             }
-            int percent = Mathf.FloorToInt(_shownFraction * 100f);
+            int percent = UMath.FloorToInt(_shownFraction * 100f);
             if (percent != _shownPercent)
             {
                 _shownPercent = percent;
@@ -1169,17 +1172,17 @@ namespace CLASSIFIED
                     _subtitle.text = Subtitle(boot);
                 }
                 _currentLabel.text = "> " + StepName(current);
-                _currentLabel.color = Text;
+                _currentLabel.color = UMath.ToColor(Text);
                 _currentLabel.maxVisibleCharacters = 0;
                 RebuildLog(current);
                 _slow = false;
-                _currentTime.color = Text;
-                _solidFill.color = Accent;
+                _currentTime.color = UMath.ToColor(Text);
+                _solidFill.color = UMath.ToColor(Accent);
                 for (int i = 0; i < _segments.Length; i++)
                 {
-                    _segments[i].color = i < current ? (Color)Accent : (Color)Faint;
-                    _segmentFills[i].color = Accent;
-                    _segmentFills[i].rectTransform.anchorMax = new Vector2(0f, 1f);
+                    _segments[i].color = i < current ? UMath.ToColor(Accent) : UMath.ToColor(Faint);
+                    _segmentFills[i].color = UMath.ToColor(Accent);
+                    _segmentFills[i].rectTransform.anchorMax = new Vector2 { x = 0f, y = 1f };
                     _segmentFills[i].enabled = i == current;
                 }
             }
@@ -1189,11 +1192,11 @@ namespace CLASSIFIED
             // The running segment fills toward where this step usually ends, and pulses.
             RectTransform fill = _segmentFills[current].rectTransform;
             float target = StartupTracker.CurrentStepFraction();
-            fill.anchorMax = new Vector2(Mathf.Lerp(fill.anchorMax.x, target, 1f - Mathf.Exp(-_frameDt * 6f)), 1f);
-            _segmentFills[current].canvasRenderer.SetAlpha(0.65f + 0.35f * Mathf.Sin(t * 6f));
+            fill.anchorMax = new Vector2 { x = UMath.Lerp(fill.anchorMax.x, target, 1f - UMath.Exp(-_frameDt * 6f)), y = 1f };
+            _segmentFills[current].canvasRenderer.SetAlpha(0.65f + 0.35f * UMath.Sin(t * 6f));
 
             string detail = StartupTracker.Detail(current);
-            int tenths = Mathf.FloorToInt(StartupTracker.StepElapsed * 10f);
+            int tenths = UMath.FloorToInt(StartupTracker.StepElapsed * 10f);
             bool detailChanged = detail != _shownDetail;
             if (tenths == _shownStepTenths && !detailChanged)
             {
@@ -1210,18 +1213,18 @@ namespace CLASSIFIED
             // colour. Only once a full launch has set the usual times; the defaults are guesses.
             float expected = StartupTracker.ExpectedSeconds(current);
             float over = StartupTracker.StepElapsed - expected;
-            bool slow = StartupTracker.HasBaseline && CanRunSlow(current) && over > Mathf.Max(SlowAfter, expected * 0.5f);
+            bool slow = StartupTracker.HasBaseline && CanRunSlow(current) && over > UMath.Max(SlowAfter, expected * 0.5f);
             bool wasSlow = _slow;
             if (slow != _slow)
             {
                 _slow = slow;
-                _currentTime.color = slow ? Warn : Text;
-                _segmentFills[current].color = slow ? Warn : Accent;
-                _solidFill.color = slow ? Warn : Accent;
+                _currentTime.color = UMath.ToColor(slow ? Warn : Text);
+                _segmentFills[current].color = UMath.ToColor(slow ? Warn : Accent);
+                _solidFill.color = UMath.ToColor(slow ? Warn : Accent);
             }
 
             string warnHex = _variant.Theme.WarnHex;
-            int overTenths = slow ? Mathf.FloorToInt(over * 10f) : -1;
+            int overTenths = slow ? UMath.FloorToInt(over * 10f) : -1;
             if (slow && (overTenths != _shownOverTenths || detailChanged || !wasSlow))
             {
                 _shownOverTenths = overTenths;
@@ -1258,7 +1261,7 @@ namespace CLASSIFIED
         {
             if (_chatter.maxVisibleCharacters < _chatter.text.Length)
             {
-                _chatter.maxVisibleCharacters = Mathf.FloorToInt((t - _chatterShownAt) * TypeSpeed) + 1;
+                _chatter.maxVisibleCharacters = UMath.FloorToInt((t - _chatterShownAt) * TypeSpeed) + 1;
             }
         }
 
@@ -1267,7 +1270,7 @@ namespace CLASSIFIED
         {
             if (_currentLabel.maxVisibleCharacters < _currentLabel.text.Length)
             {
-                _currentLabel.maxVisibleCharacters = Mathf.FloorToInt((t - _stepShownAt) * TypeSpeed) + 2;
+                _currentLabel.maxVisibleCharacters = UMath.FloorToInt((t - _stepShownAt) * TypeSpeed) + 2;
             }
         }
 
@@ -1305,7 +1308,7 @@ namespace CLASSIFIED
 
         private void UpdateClock(float elapsed)
         {
-            int tenths = Mathf.FloorToInt(elapsed * 10f);
+            int tenths = UMath.FloorToInt(elapsed * 10f);
             if (tenths != _shownElapsedTenths)
             {
                 _shownElapsedTenths = tenths;
@@ -1315,13 +1318,13 @@ namespace CLASSIFIED
 
         private TextMeshProUGUI MakeText(string name, Transform parent, TextAlignmentOptions alignment, Color32 color)
         {
-            var go = new GameObject(name, typeof(RectTransform));
+            var go = Il2CppCompat.NewRect(name);
             go.transform.SetParent(parent, false);
             var text = go.AddComponent<TextMeshProUGUI>();
             text.font = _font;
             text.fontSharedMaterial = _material;
             text.alignment = alignment;
-            text.color = color;
+            text.color = UMath.ToColor(color);
             text.enableWordWrapping = false;
             text.overflowMode = TextOverflowModes.Overflow;
             text.raycastTarget = false;
@@ -1331,21 +1334,21 @@ namespace CLASSIFIED
 
         private static Image MakeImage(string name, Transform parent, Color32 color)
         {
-            var go = new GameObject(name, typeof(RectTransform));
+            var go = Il2CppCompat.NewRect(name);
             go.transform.SetParent(parent, false);
             var image = go.AddComponent<Image>();
-            image.color = color;
+            image.color = UMath.ToColor(color);
             image.raycastTarget = false;
             return image;
         }
 
         private static RawImage MakeRaw(string name, Transform parent, Texture texture, Color32 color)
         {
-            var go = new GameObject(name, typeof(RectTransform));
+            var go = Il2CppCompat.NewRect(name);
             go.transform.SetParent(parent, false);
             var image = go.AddComponent<RawImage>();
             image.texture = texture;
-            image.color = color;
+            image.color = UMath.ToColor(color);
             image.raycastTarget = false;
             return image;
         }
@@ -1362,38 +1365,36 @@ namespace CLASSIFIED
 
         private static RectTransform MakeRect(string name, Transform parent)
         {
-            var go = new GameObject(name, typeof(RectTransform));
+            var go = Il2CppCompat.NewRect(name);
             go.transform.SetParent(parent, false);
-            var rect = (RectTransform)go.transform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = Vector2.zero;
+            var rect = go.transform.Cast<RectTransform>();
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2 { x = 0.5f, y = 0.5f };
+            rect.sizeDelta = UMath.Vector2Zero;
             return rect;
         }
 
         private static void Stretch(RectTransform rect)
         {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            rect.anchorMin = UMath.Vector2Zero;
+            rect.anchorMax = UMath.Vector2One;
+            rect.offsetMin = rect.offsetMax = UMath.Vector2Zero;
         }
 
         /// <summary>Centre at (x, y) from the middle of the screen, snapped to whole pixels.</summary>
         private static void Place(RectTransform rect, float x, float y, float width, float height)
         {
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-            width = Mathf.Round(width);
-            height = Mathf.Round(height);
-            rect.sizeDelta = new Vector2(width, height);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2 { x = 0.5f, y = 0.5f };
+            width = UMath.Round(width);
+            height = UMath.Round(height);
+            rect.sizeDelta = new Vector2 { x = width, y = height };
             // An odd size centres on a half pixel; offset it so its edges still land on pixels.
-            rect.anchoredPosition = new Vector2(
-                Mathf.Round(x) + (width % 2f) * 0.5f,
-                Mathf.Round(y) + (height % 2f) * 0.5f);
+            rect.anchoredPosition = new Vector2 { x = UMath.Round(x) + (width % 2f) * 0.5f, y = UMath.Round(y) + (height % 2f) * 0.5f };
         }
 
         private static void SetText(TextMeshProUGUI text, float x, float y, float width, float height, float fontSize, float spacing)
         {
             Place(text.rectTransform, x, y, width, height);
-            text.fontSize = Mathf.Round(fontSize);
+            text.fontSize = UMath.Round(fontSize);
             text.characterSpacing = spacing;
         }
     }

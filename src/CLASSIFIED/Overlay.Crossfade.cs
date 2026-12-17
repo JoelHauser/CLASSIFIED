@@ -1,3 +1,4 @@
+using SPTushonka.Reflection.Il2Cpp;
 using System.Collections;
 using System.Text;
 using TMPro;
@@ -58,7 +59,7 @@ namespace CLASSIFIED
                 o.AddQuestIntel(o._variant);
                 return;
             }
-            ClassifiedPlugin.Log.LogInfo($"Terminal: operator is {Theme.Name(faction)}, changing terminals.");
+            ClassifiedPlugin.Logger.LogInfo($"Terminal: operator is {Theme.Name(faction)}, changing terminals.");
             Variant next = Variant.Roll(o._random, ThemeChoice.Random, faction, ClassifiedPlugin.Glitches.Value,
                 StartupTracker.Launches, Pins.FromConfig());
             // Its notices are spaced over the whole load; the ones already behind it come at once,
@@ -97,7 +98,7 @@ namespace CLASSIFIED
             }
             else if (done < 0.7f)
             {
-                Notice quest = QuestIntel.Make(_random, variant.Faction, Mathf.Min(0.85f, done + 0.12f));
+                Notice quest = QuestIntel.Make(_random, variant.Faction, UMath.Min(0.85f, done + 0.12f));
                 if (quest != null)
                 {
                     var list = new System.Collections.Generic.List<Notice>(variant.Notices) { quest };
@@ -132,7 +133,7 @@ namespace CLASSIFIED
                 if (_snapshotTexture == null || _snapshotTexture.width != width || _snapshotTexture.height != height)
                 {
                     ReleaseSnapshot();
-                    _snapshotTexture = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32);
+                    _snapshotTexture = (new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32)).KeepLoaded();
                     _snapshotTexture.Create();
                     _snapshot.texture = _snapshotTexture;
                     // Direct3D's render textures start at the top: shown as they are, the capture is upside down.
@@ -143,7 +144,7 @@ namespace CLASSIFIED
             }
             catch (System.Exception e)
             {
-                ClassifiedPlugin.Log.LogWarning("Could not capture the screen, changing terminals without a crossfade: " + e.Message);
+                ClassifiedPlugin.Logger.LogWarning("Could not capture the screen, changing terminals without a crossfade: " + e.Message);
             }
             _snapshotReady = ok;
             _captured = true;
@@ -175,7 +176,7 @@ namespace CLASSIFIED
             ResetFx();
             ApplyVariant();
             ResetStyle();
-            _laidOutSize = Vector2.zero;
+            _laidOutSize = UMath.Vector2Zero;
             _shownStep = -2;
             _shownDetail = null;
             _shownStepTenths = -1;
@@ -183,7 +184,7 @@ namespace CLASSIFIED
             _shownPercent = -1;
             _ringProgressDrawn = -1f;
             _slow = false;
-            _emblem.localScale = Vector3.one;
+            _emblem.localScale = UMath.Vector3One;
             _currentLabel.text = string.Empty;
             _logLabels.text = _logTimes.text = string.Empty;
             _chatter.text = string.Empty;
@@ -195,7 +196,7 @@ namespace CLASSIFIED
             {
                 _snapshotReady = false;
                 _snapshotAt = _animClock;
-                _snapshot.rectTransform.localScale = Vector3.one;
+                _snapshot.rectTransform.localScale = UMath.Vector3One;
                 _snapshot.canvasRenderer.SetAlpha(1f);
                 _snapshot.gameObject.SetActive(true);
             }
@@ -207,10 +208,10 @@ namespace CLASSIFIED
             {
                 return;
             }
-            float p = Mathf.Clamp01((_animClock - _snapshotAt) / CrossfadeTime);
+            float p = UMath.Clamp01((_animClock - _snapshotAt) / CrossfadeTime);
             float ease = p * p * (3f - 2f * p);
             _snapshot.canvasRenderer.SetAlpha(1f - ease);
-            _snapshot.rectTransform.localScale = Vector3.one * (1f + CrossfadeGrow * ease);
+            _snapshot.rectTransform.localScale = UMath.Mul(UMath.Vector3One, (1f + CrossfadeGrow * ease));
             if (p >= 1f)
             {
                 _snapshotAt = -1f;
@@ -220,7 +221,7 @@ namespace CLASSIFIED
 
         private void BuildSnapshot()
         {
-            _snapshot = MakeRaw("Snapshot", transform, null, Color.white);
+            _snapshot = MakeRaw("Snapshot", transform, null, UMath.ToColor32(UMath.ColorWhite));
             Stretch(_snapshot.rectTransform);
             Isolate(_snapshot);
             _snapshot.gameObject.SetActive(false);
@@ -270,7 +271,7 @@ namespace CLASSIFIED
             }
             if (!_cyrillic)
             {
-                ClassifiedPlugin.Log.LogInfo("Terminal font has no Russian letters: BEAR's Russian is shown in Latin letters.");
+                ClassifiedPlugin.Logger.LogInfo("Terminal font has no Russian letters: BEAR's Russian is shown in Latin letters.");
             }
         }
 

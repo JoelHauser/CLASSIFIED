@@ -154,7 +154,7 @@ namespace CLASSIFIED
             StartLoading(null);
             ApplyView();
             _introClock = -ReelPreRoll;
-            ClassifiedPlugin.Log.LogInfo($"Showreel: {_reel.Length} units over {StartupTracker.PreviewTotal:0.0}s.");
+            ClassifiedPlugin.Logger.LogInfo($"Showreel: {_reel.Length} units over {StartupTracker.PreviewTotal:0.0}s.");
         }
 
         private Variant RollShot(Shot shot, bool first, bool last)
@@ -250,7 +250,7 @@ namespace CLASSIFIED
         /// <summary>How much of the menu the reel's opening covers: a slow fade to the title card.</summary>
         private float ShowreelAlpha()
         {
-            float p = Mathf.Clamp01((_introClock + ReelPreRoll) / ReelFadeIn);
+            float p = UMath.Clamp01((_introClock + ReelPreRoll) / ReelFadeIn);
             return p * p * (3f - 2f * p);
         }
 

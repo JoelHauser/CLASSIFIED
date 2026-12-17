@@ -68,9 +68,9 @@ namespace CLASSIFIED
             protected virtual bool Seeded => false;
 
             private System.Random _rng;
-            protected Color32 Dark => Color32.Lerp(T.Ink, new Color32(0, 0, 0, 255), 0.45f);
+            protected Color32 Dark => UMath.Lerp(T.Ink, new Color32 { r = 0, g = 0, b = 0, a = 255 }, 0.45f);
 
-            protected Vector2 P(float x, float y) => new Vector2(x * U, y * U);
+            protected Vector2 P(float x, float y) => new Vector2 { x = x * U, y = y * U };
 
             protected static Color32 A(Color32 color, byte alpha) => Theme.WithAlpha(color, alpha);
 

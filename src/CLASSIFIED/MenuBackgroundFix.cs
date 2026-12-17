@@ -19,15 +19,15 @@ namespace CLASSIFIED
     /// </summary>
     internal static class MenuBackgroundFix
     {
-        internal static void Apply(Harmony harmony)
+        internal static void Apply()
         {
             MethodInfo target = AccessTools.Method(typeof(EnvironmentUI), nameof(EnvironmentUI.SetEnvironmentAsync));
             if (target == null)
             {
-                ClassifiedPlugin.Log.LogWarning("EnvironmentUI.SetEnvironmentAsync not found; Random menu backgrounds are left to the game.");
+                ClassifiedPlugin.Logger.LogWarning("EnvironmentUI.SetEnvironmentAsync not found; Random menu backgrounds are left to the game.");
                 return;
             }
-            harmony.Patch(target, prefix: new HarmonyMethod(typeof(MenuBackgroundFix), nameof(SettleRandom)) { priority = Priority.First });
+            new SettleRandomPatch(target).Enable();
         }
 
         private static void SettleRandom(EnvironmentUI __instance, ref EEnvironmentUIType environmentUiType)
@@ -48,13 +48,25 @@ namespace CLASSIFIED
                     return;
                 }
                 environmentUiType = picked;
-                ClassifiedPlugin.Log.LogInfo("Random menu background settled early: " + picked);
+                ClassifiedPlugin.Logger.LogInfo("Random menu background settled early: " + picked);
             }
             catch (Exception e)
             {
                 // Nothing to pick from: leave it to the game.
-                ClassifiedPlugin.Log.LogWarning("Random menu background not settled early: " + e.Message);
+                ClassifiedPlugin.Logger.LogWarning("Random menu background not settled early: " + e.Message);
             }
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class SettleRandomPatch : ClassifiedTargetPatch
+        {
+            internal SettleRandomPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [HarmonyLib.HarmonyPriority(Priority.First)]
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix(EnvironmentUI __instance, ref EEnvironmentUIType environmentUiType) => SettleRandom(__instance, ref environmentUiType);
         }
     }
 }

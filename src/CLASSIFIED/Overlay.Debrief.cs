@@ -63,11 +63,11 @@ namespace CLASSIFIED
 
             // Map conventions: Soviet maps draw own forces red and the enemy blue, NATO the
             // other way round.
-            private Vector2 _danger = new Vector2(-9999f, -9999f);
+            private Vector2 _danger = new Vector2 { x = -9999f, y = -9999f };
             private float _bearingsAt = -1f;
 
-            private Color32 Own => Bear ? new Color32(226, 58, 44, 255) : new Color32(82, 160, 255, 255);
-            private Color32 Enemy => Bear ? new Color32(64, 140, 255, 255) : new Color32(240, 70, 64, 255);
+            private Color32 Own => Bear ? new Color32 { r = 226, g = 58, b = 44, a = 255 } : new Color32 { r = 82, g = 160, b = 255, a = 255 };
+            private Color32 Enemy => Bear ? new Color32 { r = 64, g = 140, b = 255, a = 255 } : new Color32 { r = 240, g = 70, b = 64, a = 255 };
 
             private string Ru(string russian, string english) => Russian ? O.Cyr(russian) : english;
 
@@ -78,11 +78,11 @@ namespace CLASSIFIED
                 Rect a = Lz;
                 Rect b = Rz;
                 // The kit is wide: it takes the wider zone.
-                bool leftWider = a.width * Mathf.Min(a.height, a.width * 0.6f) >= b.width * Mathf.Min(b.height, b.width * 0.6f);
+                bool leftWider = UMath.Width(a) * UMath.Min(UMath.Height(a), UMath.Width(a) * 0.6f) >= UMath.Width(b) * UMath.Min(UMath.Height(b), UMath.Width(b) * 0.6f);
                 Rect kitZone = leftWider ? a : b;
                 Rect mapZone = leftWider ? b : a;
                 BuildArmory(kitZone);
-                if (mapZone.width >= 220f && mapZone.height >= 150f)
+                if (UMath.Width(mapZone) >= 220f && UMath.Height(mapZone) >= 150f)
                 {
                     BuildModule(mapZone);
                 }
@@ -161,12 +161,12 @@ namespace CLASSIFIED
                     return;
                 }
                 _zone = zone;
-                bool roomy = zone.height >= 300f;
+                bool roomy = UMath.Height(zone) >= 300f;
                 _titleHeight = roomy ? 98f : 34f;
 
-                float x = zone.xMin + 4f;
-                float w = zone.width - 8f;
-                float top = zone.yMax - 4f;
+                float x = UMath.XMin(zone) + 4f;
+                float w = UMath.Width(zone) - 8f;
+                float top = UMath.YMax(zone) - 4f;
                 if (roomy)
                 {
                     // The kind of item on the left of the top line, the turntable's reading and the
@@ -194,15 +194,15 @@ namespace CLASSIFIED
                 if (O._browsing)
                 {
                     // The browser holds each item until it is stepped on.
-                    O._browseIndex = Mathf.Clamp(O._browseIndex, 0, _kit.Length - 1);
+                    O._browseIndex = UMath.Clamp(O._browseIndex, 0, _kit.Length - 1);
                     Browse(O._browseIndex);
                     return;
                 }
                 // The table's models read on a worker thread now, not on the frame each comes on.
                 WeaponModel.Prefetch(_kit);
                 // Where the table had got to: a layout partway through must not start it again.
-                float since = Mathf.Max(0f, O._animClock - O._debriefAt);
-                int shown = Mathf.FloorToInt(since / Cycle);
+                float since = UMath.Max(0f, O._animClock - O._debriefAt);
+                int shown = UMath.FloorToInt(since / Cycle);
                 ShowItem(shown % _kit.Length, O._debriefAt + shown * Cycle);
             }
 
@@ -245,14 +245,14 @@ namespace CLASSIFIED
             /// </summary>
             private static float YawAt(float age)
             {
-                float drift = 0.06f * Mathf.Sin(age * 0.7f);
+                float drift = 0.06f * UMath.Sin(age * 0.7f);
                 float s = age - SideOn;
                 if (s <= 0f)
                 {
                     return drift;
                 }
                 float turned = s < SpinUp ? Turn * s * s / (2f * SpinUp) : Turn * (s - SpinUp * 0.5f);
-                return drift * Mathf.Exp(-s) + turned;
+                return drift * UMath.Exp(-s) + turned;
             }
 
             /// <summary>One item's whole time on the table: building in, turning, dissolving.</summary>
@@ -322,7 +322,7 @@ namespace CLASSIFIED
                         "gear_plate", "gear_soft", "gear_pouch", "gear_strap", "gear_shell", "gear_rim", "gear_optics", "gear_mount", "gear_headband", "gear_cup", "gear_lid", "gear_body", "gear_name" };
                     // Each row (above the item, below it) takes labels only while they fit across the
                     // zone, so they never have to be pushed over each other.
-                    float above = 0f, below = 0f, budget = _zone.width * 0.9f;
+                    float above = 0f, below = 0f, budget = UMath.Width(_zone) * 0.9f;
                     foreach (string slot in order)
                     {
                         // The first part in a slot of that kind (an optic may sit in mod_scope_000).
@@ -368,19 +368,19 @@ namespace CLASSIFIED
                 }
                 _holo.Extent(PitchMax, out float top, out float bottom);
                 float rows = _callouts.Count > 0 ? (RowGap + 16f) : 6f;
-                float height = _zone.height - _titleHeight - 8f;
-                float width = _zone.width * 0.47f;
-                float scale = Mathf.Min(width / _holo.TableRadius, (height - rows * 2f) / Mathf.Max(0.1f, top - bottom));
+                float height = UMath.Height(_zone) - _titleHeight - 8f;
+                float width = UMath.Width(_zone) * 0.47f;
+                float scale = UMath.Min(width / _holo.TableRadius, (height - rows * 2f) / UMath.Max(0.1f, top - bottom));
                 if (!_spec.Weapon)
                 {
                     // Equipment is smaller than a rifle laid out: keep it so.
-                    scale = Mathf.Min(scale, Mathf.Min(_zone.width * 0.40f, (height - 12f) / 2.05f) * 0.62f);
+                    scale = UMath.Min(scale, UMath.Min(UMath.Width(_zone) * 0.40f, (height - 12f) / 2.05f) * 0.62f);
                 }
-                float middle = _zone.yMin + 4f + height * 0.5f;
+                float middle = UMath.YMin(_zone) + 4f + height * 0.5f;
                 float centreY = middle - (top + bottom) * 0.5f * scale;
                 _holo.Scale = scale * U;
-                _holo.rectTransform.anchoredPosition = P(_zone.center.x, centreY);
-                _leaders.rectTransform.anchoredPosition = P(_zone.center.x, centreY);
+                _holo.rectTransform.anchoredPosition = P(UMath.Center(_zone).x, centreY);
+                _leaders.rectTransform.anchoredPosition = P(UMath.Center(_zone).x, centreY);
                 _rowTop = (top * scale + RowGap) * U;
                 _rowBottom = (bottom * scale - RowGap) * U;
             }
@@ -442,14 +442,14 @@ namespace CLASSIFIED
                 _dissolving = cycling && age > dissolveAt;
 
                 // Building in, eased; dissolving, faster and the same way along.
-                float build = Mathf.Clamp01((age - 0.15f) / BuildTime);
+                float build = UMath.Clamp01((age - 0.15f) / BuildTime);
                 build = build * build * (3f - 2f * build);
-                float reveal = _dissolving ? 1f - Mathf.Clamp01((age - dissolveAt) / DissolveTime) : build;
+                float reveal = _dissolving ? 1f - UMath.Clamp01((age - dissolveAt) / DissolveTime) : build;
                 _holo.Reveal = reveal;
 
                 _yaw = YawAt(age);
                 _holo.Yaw = _yaw;
-                _holo.Pitch = 0.30f + 0.05f * Mathf.Sin(t * 0.4f);
+                _holo.Pitch = 0.30f + 0.05f * UMath.Sin(t * 0.4f);
                 _holo.TableTurn = -t * 0.25f;
                 // A scan along it every few seconds, once it is built.
                 float cycle = ((age - BuildTime) % 4.5f) / 4.5f;
@@ -459,8 +459,8 @@ namespace CLASSIFIED
                 _holo.Tick(t);
 
                 // The words come in with the item and go with it.
-                float words = Mathf.Clamp01(age / 0.5f) * (_dissolving ? 1f - Mathf.Clamp01((age - dissolveAt) / (DissolveTime * 0.6f)) : 1f);
-                if (!Mathf.Approximately(words, _wordsShown))
+                float words = UMath.Clamp01(age / 0.5f) * (_dissolving ? 1f - UMath.Clamp01((age - dissolveAt) / (DissolveTime * 0.6f)) : 1f);
+                if (!UMath.Approximately(words, _wordsShown))
                 {
                     _wordsShown = words;
                     SetAlpha(_kindLabel, words);
@@ -471,7 +471,7 @@ namespace CLASSIFIED
                 }
                 if (_counter != null)
                 {
-                    int azimuth = Mathf.RoundToInt(Mathf.Repeat(_yaw * Mathf.Rad2Deg, 360f));
+                    int azimuth = UMath.RoundToInt(UMath.Repeat(_yaw * Mathf.Rad2Deg, 360f));
                     if (azimuth != _shownAzimuth)
                     {
                         _shownAzimuth = azimuth;
@@ -489,8 +489,8 @@ namespace CLASSIFIED
             private void AnimateCallouts(bool built)
             {
                 _leaders.Clear();
-                float side = Mathf.Abs(Mathf.Cos(_yaw));
-                float show = built ? Mathf.Clamp01((side - 0.7f) / 0.2f) : 0f;
+                float side = UMath.Abs(UMath.Cos(_yaw));
+                float show = built ? UMath.Clamp01((side - 0.7f) / 0.2f) : 0f;
                 if (_callouts.Count > 0)
                 {
                     _above.Clear();
@@ -500,12 +500,12 @@ namespace CLASSIFIED
                         c.Screen = _holo.Project(c.At, out _);
                         (c.Below ? _below : _above).Add(c);
                     }
-                    float limit = _zone.width * 0.5f * U - 4f * U;
+                    float limit = UMath.Width(_zone) * 0.5f * U - 4f * U;
                     LayoutRow(_above, limit);
                     LayoutRow(_below, limit);
                     foreach (Callout c in _callouts)
                     {
-                        c.Shown = Mathf.MoveTowards(c.Shown, show, Dt * 3f);
+                        c.Shown = UMath.MoveTowards(c.Shown, show, Dt * 3f);
                         if (c.Shown <= 0.01f)
                         {
                             c.Label.gameObject.SetActive(false);
@@ -517,12 +517,12 @@ namespace CLASSIFIED
                         float knee = y - dir * 10f * U;
                         Color32 line = A(T.Accent, (byte)(c.Shown * 160f));
                         _leaders.Disc(at, 2.4f * U, A(T.Text, (byte)(c.Shown * 230f)));
-                        _leaders.Line(at, new Vector2(at.x, knee), 1.1f * U, line);
-                        _leaders.Line(new Vector2(at.x, knee), new Vector2(c.X, y), 1.1f * U, line);
+                        _leaders.Line(at, new Vector2 { x = at.x, y = knee }, 1.1f * U, line);
+                        _leaders.Line(new Vector2 { x = at.x, y = knee }, new Vector2 { x = c.X, y = y }, 1.1f * U, line);
                         float half = c.Width * 0.5f * U;
-                        _leaders.Line(new Vector2(c.X - half, y), new Vector2(c.X + half, y), 1.1f * U, line);
+                        _leaders.Line(new Vector2 { x = c.X - half, y = y }, new Vector2 { x = c.X + half, y = y }, 1.1f * U, line);
                         c.Label.gameObject.SetActive(true);
-                        c.Label.rectTransform.anchoredPosition = new Vector2(c.X, y + dir * 8f * U);
+                        c.Label.rectTransform.anchoredPosition = new Vector2 { x = c.X, y = y + dir * 8f * U };
                         c.Label.alpha = c.Shown;
                     }
                 }
@@ -547,7 +547,7 @@ namespace CLASSIFIED
                     x[i] = row[i].Screen.x;
                     if (i > 0)
                     {
-                        x[i] = Mathf.Max(x[i], x[i - 1] + (row[i - 1].Width + row[i].Width) * 0.5f * U + gap);
+                        x[i] = UMath.Max(x[i], x[i - 1] + (row[i - 1].Width + row[i].Width) * 0.5f * U + gap);
                     }
                 }
                 for (int i = row.Count - 1; i >= 0; i--)
@@ -555,16 +555,16 @@ namespace CLASSIFIED
                     float right = limit - row[i].Width * 0.5f * U;
                     if (i < row.Count - 1)
                     {
-                        right = Mathf.Min(right, x[i + 1] - (row[i].Width + row[i + 1].Width) * 0.5f * U - gap);
+                        right = UMath.Min(right, x[i + 1] - (row[i].Width + row[i + 1].Width) * 0.5f * U - gap);
                     }
-                    x[i] = Mathf.Min(x[i], right);
+                    x[i] = UMath.Min(x[i], right);
                 }
                 for (int i = 0; i < row.Count; i++)
                 {
-                    x[i] = Mathf.Max(x[i], -limit + row[i].Width * 0.5f * U);
+                    x[i] = UMath.Max(x[i], -limit + row[i].Width * 0.5f * U);
                     Callout c = row[i];
                     // Eased, so a label slides rather than jumps as the weapon turns.
-                    c.X = c.Placed ? Mathf.Lerp(c.X, x[i], 1f - Mathf.Exp(-Dt * 8f)) : x[i];
+                    c.X = c.Placed ? UMath.Lerp(c.X, x[i], 1f - UMath.Exp(-Dt * 8f)) : x[i];
                     c.Placed = true;
                 }
             }
@@ -574,8 +574,8 @@ namespace CLASSIFIED
             {
                 label.enableWordWrapping = false;
                 label.enableAutoSizing = true;
-                label.fontSizeMax = Mathf.Round(size * U);
-                label.fontSizeMin = Mathf.Round(size * U * 0.55f);
+                label.fontSizeMax = UMath.Round(size * U);
+                label.fontSizeMin = UMath.Round(size * U * 0.55f);
                 label.overflowMode = TextOverflowModes.Ellipsis;
                 return label;
             }
@@ -598,7 +598,7 @@ namespace CLASSIFIED
             /// <summary>What on the map a label must keep clear of: other labels and the symbols.</summary>
             private readonly List<Rect> _taken = new List<Rect>();
 
-            private Vector2 M(float u, float v) => new Vector2(Mathf.Lerp(_map.xMin, _map.xMax, u), Mathf.Lerp(_map.yMin, _map.yMax, v));
+            private Vector2 M(float u, float v) => new Vector2 { x = UMath.Lerp(UMath.XMin(_map), UMath.XMax(_map), u), y = UMath.Lerp(UMath.YMin(_map), UMath.YMax(_map), v) };
 
             private void Reserve(Vector2 centre, float w, float h) => _taken.Add(new Rect(centre.x - w * 0.5f, centre.y - h * 0.5f, w, h));
 
@@ -612,24 +612,25 @@ namespace CLASSIFIED
                 TextMeshProUGUI label = Label(text, 0f, 0f, 200f, size, color, centred ? TextAlignmentOptions.Center : TextAlignmentOptions.Left, _clip);
                 float w = label.GetPreferredValues(text).x / U + 4f;
                 float h = size + 4f;
-                Vector2 shift = centred ? Vector2.zero : new Vector2(w * 0.5f + 8f, 0f);
+                Vector2 shift = centred ? UMath.Vector2Zero : new Vector2 { x = w * 0.5f + 8f, y = 0f };
                 Vector2[] tries =
                 {
-                    at + shift, at + shift + new Vector2(0f, h), at + shift - new Vector2(0f, h),
-                    centred ? at + new Vector2(0f, h * 2f) : at - shift, centred ? at - new Vector2(0f, h * 2f) : at - shift + new Vector2(0f, h),
-                    at + shift + new Vector2(0f, h * 2f), at + shift - new Vector2(0f, h * 2f)
+                    UMath.Add(at, shift), UMath.Add(UMath.Add(at, shift), new Vector2 { x = 0f, y = h }), UMath.Sub(UMath.Add(at, shift), new Vector2 { x = 0f, y = h }),
+                    centred ? UMath.Add(at, new Vector2 { x = 0f, y = h * 2f }) : UMath.Sub(at, shift), centred ? UMath.Sub(at, new Vector2 { x = 0f, y = h * 2f }) : UMath.Add(UMath.Sub(at, shift), new Vector2 { x = 0f, y = h }),
+                    UMath.Add(UMath.Add(at, shift), new Vector2 { x = 0f, y = h * 2f }), UMath.Sub(UMath.Add(at, shift), new Vector2 { x = 0f, y = h * 2f }
+)
                 };
                 foreach (Vector2 c in tries)
                 {
                     var rect = new Rect(c.x - w * 0.5f, c.y - h * 0.5f, w, h);
-                    if (rect.xMin < _map.xMin + 2f || rect.xMax > _map.xMax - 2f || rect.yMin < _map.yMin + 2f || rect.yMax > _map.yMax - 2f)
+                    if (UMath.XMin(rect) < UMath.XMin(_map) + 2f || UMath.XMax(rect) > UMath.XMax(_map) - 2f || UMath.YMin(rect) < UMath.YMin(_map) + 2f || UMath.YMax(rect) > UMath.YMax(_map) - 2f)
                     {
                         continue;
                     }
                     bool clear = true;
                     foreach (Rect taken in _taken)
                     {
-                        if (taken.Overlaps(rect))
+                        if (UMath.Overlaps(taken, rect))
                         {
                             clear = false;
                             break;
@@ -640,7 +641,7 @@ namespace CLASSIFIED
                         continue;
                     }
                     _taken.Add(rect);
-                    SetText(label, (c.x - _map.center.x) * U, (c.y - _map.center.y) * U, w * U, h * U, size * U, 4f);
+                    SetText(label, (c.x - UMath.Center(_map).x) * U, (c.y - UMath.Center(_map).y) * U, w * U, h * U, size * U, 4f);
                     return;
                 }
                 label.gameObject.SetActive(false);
@@ -650,35 +651,35 @@ namespace CLASSIFIED
             {
                 _op = OperationOf(T.Id);
                 float header = 22f;
-                _map = Rect.MinMaxRect(zone.xMin + 6f, zone.yMin + 6f, zone.xMax - 6f, zone.yMax - header - 6f);
+                _map = UMath.MinMaxRect(UMath.XMin(zone) + 6f, UMath.YMin(zone) + 6f, UMath.XMax(zone) - 6f, UMath.YMax(zone) - header - 6f);
                 // A dark ground under the map: the backdrop's own map showing through read as two maps at once.
-                Box(_map.center.x, _map.center.y, _map.width, _map.height, A(Dark, 235));
+                Box(UMath.Center(_map).x, UMath.Center(_map).y, UMath.Width(_map), UMath.Height(_map), A(Dark, 235));
                 _clip = Clip(_map);
 
                 // Terrain under a light grid, in the unit's own colour.
-                Shape ground = Draw(-_map.center.x, -_map.center.y, _clip);
+                Shape ground = Draw(-UMath.Center(_map).x, -UMath.Center(_map).y, _clip);
                 Terrain(ground);
                 Grid(ground);
                 ground.Commit();
 
                 // The operation's fixed graphics, then the spot heights wherever there is room left.
-                Shape plan = Draw(-_map.center.x, -_map.center.y, _clip);
+                Shape plan = Draw(-UMath.Center(_map).x, -UMath.Center(_map).y, _clip);
                 Plan(plan);
                 plan.Commit();
                 SpotHeights();
 
-                _live = Draw(-_map.center.x, -_map.center.y, _clip);
+                _live = Draw(-UMath.Center(_map).x, -UMath.Center(_map).y, _clip);
                 _mover = Draw(0f, 0f, _clip);
                 MoverShape();
 
                 // The frame and its header.
                 Shape frame = Draw();
-                Outline(frame, _map.center.x, _map.center.y, _map.width, _map.height, 1.5f, A(T.Accent, 70));
+                Outline(frame, UMath.Center(_map).x, UMath.Center(_map).y, UMath.Width(_map), UMath.Height(_map), 1.5f, A(T.Accent, 70));
                 float tick = 10f;
-                foreach (var corner in new[] { new Vector2(_map.xMin, _map.yMin), new Vector2(_map.xMax, _map.yMin), new Vector2(_map.xMin, _map.yMax), new Vector2(_map.xMax, _map.yMax) })
+                foreach (var corner in new[] { new Vector2 { x = UMath.XMin(_map), y = UMath.YMin(_map) }, new Vector2 { x = UMath.XMax(_map), y = UMath.YMin(_map) }, new Vector2 { x = UMath.XMin(_map), y = UMath.YMax(_map) }, new Vector2 { x = UMath.XMax(_map), y = UMath.YMax(_map) } })
                 {
-                    float sx = corner.x < _map.center.x ? 1f : -1f;
-                    float sy = corner.y < _map.center.y ? 1f : -1f;
+                    float sx = corner.x < UMath.Center(_map).x ? 1f : -1f;
+                    float sy = corner.y < UMath.Center(_map).y ? 1f : -1f;
                     frame.Line(P(corner.x, corner.y), P(corner.x + sx * tick, corner.y), 3f * U, A(T.Accent, 200));
                     frame.Line(P(corner.x, corner.y), P(corner.x, corner.y + sy * tick), 3f * U, A(T.Accent, 200));
                 }
@@ -686,9 +687,9 @@ namespace CLASSIFIED
                 string sheet = $"{(char)('K' + Rng.Next(6))}-{Rng.Next(30, 44)}-{Rng.Next(1, 145)}";
                 float clockWidth = 96f;
                 Fit(Label(MapTitle(sheet),
-                    _map.xMin + (_map.width - clockWidth) * 0.5f, _map.yMax + 13f, _map.width - clockWidth - 8f, 10f, A(T.Dim, 220), TextAlignmentOptions.Left), 10f);
-                _clock = Label("", _map.xMax - clockWidth * 0.5f, _map.yMax + 13f, clockWidth, 10f, A(T.Accent, 220), TextAlignmentOptions.Right);
-                Fit(Label(OperationTitle(), _map.center.x, _map.yMin + 10f, _map.width - 12f, 9f, A(T.Text, 170), TextAlignmentOptions.Right), 9f);
+                    UMath.XMin(_map) + (UMath.Width(_map) - clockWidth) * 0.5f, UMath.YMax(_map) + 13f, UMath.Width(_map) - clockWidth - 8f, 10f, A(T.Dim, 220), TextAlignmentOptions.Left), 10f);
+                _clock = Label("", UMath.XMax(_map) - clockWidth * 0.5f, UMath.YMax(_map) + 13f, clockWidth, 10f, A(T.Accent, 220), TextAlignmentOptions.Right);
+                Fit(Label(OperationTitle(), UMath.Center(_map).x, UMath.YMin(_map) + 10f, UMath.Width(_map) - 12f, 9f, A(T.Text, 170), TextAlignmentOptions.Right), 9f);
             }
 
             /// <summary>The map's header: the document it is, by the operation, as each army would title it.</summary>
@@ -731,14 +732,14 @@ namespace CLASSIFIED
             private void Terrain(Shape s)
             {
                 const int Cols = 40;
-                int rows = Mathf.Max(8, Mathf.RoundToInt(Cols * _map.height / _map.width));
+                int rows = UMath.Max(8, UMath.RoundToInt(Cols * UMath.Height(_map) / UMath.Width(_map)));
                 int hills = 6;
                 _hills = new Vector2[hills];
                 var sizes = new float[hills];
                 var heights = new float[hills];
                 for (int i = 0; i < hills; i++)
                 {
-                    _hills[i] = new Vector2(Range(0.05f, 0.95f), Range(0.05f, 0.95f));
+                    _hills[i] = new Vector2 { x = Range(0.05f, 0.95f), y = Range(0.05f, 0.95f) };
                     sizes[i] = Range(0.12f, 0.32f);
                     heights[i] = Range(0.5f, 1.1f);
                 }
@@ -747,19 +748,19 @@ namespace CLASSIFIED
                 {
                     for (int gy = 0; gy <= rows; gy++)
                     {
-                        var p = new Vector2(gx / (float)Cols, gy / (float)rows);
+                        var p = new Vector2 { x = gx / (float)Cols, y = gy / (float)rows };
                         float h = 0f;
                         for (int i = 0; i < hills; i++)
                         {
-                            Vector2 d = p - _hills[i];
-                            d.y *= _map.height / _map.width;
-                            h += heights[i] * Mathf.Exp(-d.sqrMagnitude / (sizes[i] * sizes[i]));
+                            Vector2 d = UMath.Sub(p, _hills[i]);
+                            d.y *= UMath.Height(_map) / UMath.Width(_map);
+                            h += heights[i] * UMath.Exp(-UMath.SqrMagnitude(d) / (sizes[i] * sizes[i]));
                         }
                         field[gx, gy] = h;
                     }
                 }
-                float cw = _map.width / Cols;
-                float ch = _map.height / rows;
+                float cw = UMath.Width(_map) / Cols;
+                float ch = UMath.Height(_map) / rows;
                 for (int level = 1; level <= 8; level++)
                 {
                     float iso = level * 0.14f;
@@ -774,11 +775,11 @@ namespace CLASSIFIED
                             {
                                 continue;
                             }
-                            Vector2 o = new Vector2(_map.xMin + gx * cw, _map.yMin + gy * ch);
-                            Vector2 bottom = o + new Vector2(cw * Cut(a, b, iso), 0f);
-                            Vector2 right = o + new Vector2(cw, ch * Cut(b, c, iso));
-                            Vector2 top = o + new Vector2(cw * Cut(d, c, iso), ch);
-                            Vector2 left = o + new Vector2(0f, ch * Cut(a, d, iso));
+                            Vector2 o = new Vector2 { x = UMath.XMin(_map) + gx * cw, y = UMath.YMin(_map) + gy * ch };
+                            Vector2 bottom = UMath.Add(o, new Vector2 { x = cw * Cut(a, b, iso), y = 0f });
+                            Vector2 right = UMath.Add(o, new Vector2 { x = cw, y = ch * Cut(b, c, iso) });
+                            Vector2 top = UMath.Add(o, new Vector2 { x = cw * Cut(d, c, iso), y = ch });
+                            Vector2 left = UMath.Add(o, new Vector2 { x = 0f, y = ch * Cut(a, d, iso) });
                             switch (code)
                             {
                                 case 1: case 14: Seg(s, left, bottom, color); break;
@@ -800,8 +801,8 @@ namespace CLASSIFIED
                 Vector2[] road = Wander(M(Range(0.1f, 0.4f), 0f), M(Range(0.6f, 0.9f), 1f), 0.06f, 10);
                 for (int i = 0; i + 1 < road.Length; i++)
                 {
-                    Vector2 d = (road[i + 1] - road[i]).normalized;
-                    Vector2 n = new Vector2(-d.y, d.x) * 2.5f;
+                    Vector2 d = UMath.Normalized((UMath.Sub(road[i + 1], road[i])));
+                    Vector2 n = UMath.Mul(new Vector2 { x = -d.y, y = d.x }, 2.5f);
                     s.Line(P(road[i].x + n.x, road[i].y + n.y), P(road[i + 1].x + n.x, road[i + 1].y + n.y), U, A(T.Accent, 70));
                     s.Line(P(road[i].x - n.x, road[i].y - n.y), P(road[i + 1].x - n.x, road[i + 1].y - n.y), U, A(T.Accent, 70));
                 }
@@ -811,11 +812,11 @@ namespace CLASSIFIED
             /// <summary>Spot heights on the hilltops, where the operation's labels have left room.</summary>
             private void SpotHeights()
             {
-                Shape dots = Draw(-_map.center.x, -_map.center.y, _clip);
+                Shape dots = Draw(-UMath.Center(_map).x, -UMath.Center(_map).y, _clip);
                 for (int i = 0; i < 3; i++)
                 {
                     Vector2 at = M(_hills[i].x, _hills[i].y);
-                    if (!_map.Contains(at))
+                    if (!UMath.Contains(_map, at))
                     {
                         continue;
                     }
@@ -825,7 +826,7 @@ namespace CLASSIFIED
                 dots.Commit();
             }
 
-            private static float Cut(float from, float to, float iso) => Mathf.Clamp01((iso - from) / (to - from));
+            private static float Cut(float from, float to, float iso) => UMath.Clamp01((iso - from) / (to - from));
 
             private void Seg(Shape s, Vector2 a, Vector2 b, Color32 color) => s.Line(P(a.x, a.y), P(b.x, b.y), U, color);
 
@@ -838,27 +839,27 @@ namespace CLASSIFIED
                 Color32 number = A(T.Accent, 120);
                 string zone = Bear ? string.Empty : $"{(char)('C' + Rng.Next(8))}{(char)('P' + Rng.Next(8))} ";
                 int i = 0;
-                for (float x = _map.xMin + step * 0.5f; x < _map.xMax; x += step, i++)
+                for (float x = UMath.XMin(_map) + step * 0.5f; x < UMath.XMax(_map); x += step, i++)
                 {
-                    s.Line(P(x, _map.yMin), P(x, _map.yMax), U, line);
+                    s.Line(P(x, UMath.YMin(_map)), P(x, UMath.YMax(_map)), U, line);
                     string text = (i == 0 ? zone : string.Empty) + (first + i).ToString("00");
                     TextMeshProUGUI label = Label(text, 0f, 0f, 60f, 8f, number, TextAlignmentOptions.Left, _clip);
                     float w = label.GetPreferredValues(text).x / U + 2f;
-                    SetText(label, (x + 3f + w * 0.5f - _map.center.x) * U, (_map.yMin + 7f - _map.center.y) * U, w * U, 12f * U, 8f * U, 2f);
-                    Reserve(new Vector2(x + 3f + w * 0.5f, _map.yMin + 7f), w + 4f, 12f);
+                    SetText(label, (x + 3f + w * 0.5f - UMath.Center(_map).x) * U, (UMath.YMin(_map) + 7f - UMath.Center(_map).y) * U, w * U, 12f * U, 8f * U, 2f);
+                    Reserve(new Vector2 { x = x + 3f + w * 0.5f, y = UMath.YMin(_map) + 7f }, w + 4f, 12f);
                 }
                 i = 0;
                 int firstY = Rng.Next(10, 70);
-                for (float y = _map.yMin + step * 0.5f; y < _map.yMax; y += step, i++)
+                for (float y = UMath.YMin(_map) + step * 0.5f; y < UMath.YMax(_map); y += step, i++)
                 {
-                    s.Line(P(_map.xMin, y), P(_map.xMax, y), U, line);
+                    s.Line(P(UMath.XMin(_map), y), P(UMath.XMax(_map), y), U, line);
                     string text = (firstY + i).ToString("00");
                     TextMeshProUGUI label = Label(text, 0f, 0f, 40f, 8f, number, TextAlignmentOptions.Left, _clip);
-                    SetText(label, (_map.xMin + 14f - _map.center.x) * U, (y + 7f - _map.center.y) * U, 20f * U, 12f * U, 8f * U, 2f);
-                    Reserve(new Vector2(_map.xMin + 14f, y + 7f), 24f, 12f);
+                    SetText(label, (UMath.XMin(_map) + 14f - UMath.Center(_map).x) * U, (y + 7f - UMath.Center(_map).y) * U, 20f * U, 12f * U, 8f * U, 2f);
+                    Reserve(new Vector2 { x = UMath.XMin(_map) + 14f, y = y + 7f }, 24f, 12f);
                 }
                 // The operation's title along the bottom.
-                Reserve(new Vector2(_map.center.x, _map.yMin + 10f), _map.width, 16f);
+                Reserve(new Vector2 { x = UMath.Center(_map).x, y = UMath.YMin(_map) + 10f }, UMath.Width(_map), 16f);
             }
 
             /// <summary>The operation's fixed graphics: where it starts, the enemy, the objective.</summary>
@@ -871,7 +872,7 @@ namespace CLASSIFIED
                         // Two axes of advance onto the objective, through the enemy's line.
                         _target = M(Range(0.65f, 0.8f), Range(0.55f, 0.75f));
                         _path = Curve(M(0.08f, Range(0.15f, 0.35f)), M(0.45f, Range(0.2f, 0.5f)), _target, 20);
-                        Vector2[] second = Curve(M(0.1f, Range(0.6f, 0.85f)), M(0.4f, Range(0.75f, 0.9f)), _target + new Vector2(-12f, 14f), 20);
+                        Vector2[] second = Curve(M(0.1f, Range(0.6f, 0.85f)), M(0.4f, Range(0.75f, 0.9f)), UMath.Add(_target, new Vector2 { x = -12f, y = 14f }), 20);
                         Polyline(s, second, 1.5f, A(Own, 60), dash: true);
                         // Both axes stay clear: no unit or label on them.
                         foreach (Vector2 point in _path)
@@ -893,7 +894,7 @@ namespace CLASSIFIED
                     {
                         _target = M(Range(0.6f, 0.75f), Range(0.45f, 0.7f));
                         Objective(s, _target, Ru("РАЙОН 3", "NAI 3"), dashed: true, radius: 46f);
-                        _path = new[] { M(0.06f, 0.12f), _target + new Vector2(-46f, 0f) };
+                        _path = new[] { M(0.06f, 0.12f), UMath.Add(_target, new Vector2 { x = -46f, y = 0f }) };
                         ObservationPost(s, M(0.18f, 0.7f), Ru("НП-1", "OP 1"));
                         ObservationPost(s, M(0.4f, 0.2f), Ru("НП-2", "OP 2"));
                         Units(s, 2, 0.62f, 0.88f, false);
@@ -931,16 +932,16 @@ namespace CLASSIFIED
                         }
                         float at = Range(0.55f, 0.68f);
                         Vector2 road = Along(_path, at);
-                        Vector2 dir = (Along(_path, at + 0.02f) - road).normalized;
-                        Vector2 side = new Vector2(-dir.y, dir.x);
-                        _danger = road + side * 14f;
+                        Vector2 dir = UMath.Normalized((UMath.Sub(Along(_path, at + 0.02f), road)));
+                        Vector2 side = new Vector2 { x = -dir.y, y = dir.x };
+                        _danger = UMath.Add(road, UMath.Mul(side, 14f));
                         DangerArea(s, _danger, 26f, Ru("ВЕРОЯТНАЯ ЗАСАДА", "DANGER AREA  //  AMBUSH"));
                         // The alternate: off the road before the danger, round it on the far side, back after.
-                        Vector2 from = Along(_path, at - 0.18f), to = Along(_path, Mathf.Min(0.92f, at + 0.16f));
-                        Vector2[] alt = Curve(from, road - side * 70f, to, 14);
+                        Vector2 from = Along(_path, at - 0.18f), to = Along(_path, UMath.Min(0.92f, at + 0.16f));
+                        Vector2[] alt = Curve(from, UMath.Sub(road, UMath.Mul(side, 70f)), to, 14);
                         Polyline(s, alt, 1.2f, A(Own, 120), dash: true);
-                        MapLabel(Ru("ЗАПАСНОЙ", "ALT ROUTE"), alt[7] - side * 10f, 8f, A(Own, 190), centred: true);
-                        MapLabel(Ru("МАРШРУТ «ВОЛГА»", "MSR TAMPA"), Along(_path, 0.2f) + new Vector2(16f, 0f), 9f, A(Own, 210));
+                        MapLabel(Ru("ЗАПАСНОЙ", "ALT ROUTE"), UMath.Sub(alt[7], UMath.Mul(side, 10f)), 8f, A(Own, 190), centred: true);
+                        MapLabel(Ru("МАРШРУТ «ВОЛГА»", "MSR TAMPA"), UMath.Add(Along(_path, 0.2f), new Vector2 { x = 16f, y = 0f }), 9f, A(Own, 210));
                         break;
                     }
                     case Operation.Casevac:
@@ -961,14 +962,14 @@ namespace CLASSIFIED
                         Vector2[] road = _path;
                         float from = Range(0.1f, 0.22f), to = Range(0.78f, 0.9f);
                         Vector2 side = Side(road, from);
-                        Vector2 house = Along(road, from) + side * 26f;
-                        Vector2 meet = Along(road, to) + Side(road, to) * (Rng.Next(2) == 0 ? 26f : -26f);
+                        Vector2 house = UMath.Add(Along(road, from), UMath.Mul(side, 26f));
+                        Vector2 meet = UMath.Add(Along(road, to), UMath.Mul(Side(road, to), (Rng.Next(2) == 0 ? 26f : -26f)));
                         const int Steps = 24;
                         var track = new Vector2[Steps + 3];
                         track[0] = house;
                         for (int i = 0; i <= Steps; i++)
                         {
-                            track[i + 1] = Along(road, Mathf.Lerp(from, to, i / (float)Steps));
+                            track[i + 1] = Along(road, UMath.Lerp(from, to, i / (float)Steps));
                         }
                         track[Steps + 2] = meet;
                         _path = track;
@@ -1010,7 +1011,7 @@ namespace CLASSIFIED
                         break;
                     case Operation.Casevac:
                         // A helicopter: body, tail and the rotor disc.
-                        _mover.Disc(Vector2.zero, 4.5f * U, A(Own, 230));
+                        _mover.Disc(UMath.Vector2Zero, 4.5f * U, A(Own, 230));
                         _mover.Line(P(0f, 0f), P(0f, -15f), 2f * U, A(Own, 230));
                         _mover.Line(P(-12f, 0f), P(12f, 0f), 1.4f * U, A(Own, 160));
                         _mover.Line(P(0f, -12f), P(0f, 12f), 1.4f * U, A(Own, 160));
@@ -1034,7 +1035,7 @@ namespace CLASSIFIED
             {
                 float p = Progress;
                 // Operation time: H-hour, Ч on BEAR's maps.
-                int minute = Mathf.FloorToInt(p * 140f);
+                int minute = UMath.FloorToInt(p * 140f);
                 if (minute != _shownMinute)
                 {
                     _shownMinute = minute;
@@ -1051,22 +1052,22 @@ namespace CLASSIFIED
                         float radius = 46f;
                         if (p < Outbound)
                         {
-                            at = Vector2.Lerp(_path[0], _path[1], p / Outbound);
-                            Vector2 d = _path[1] - _path[0];
-                            heading = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f;
+                            at = UMath.Lerp(_path[0], _path[1], p / Outbound);
+                            Vector2 d = UMath.Sub(_path[1], _path[0]);
+                            heading = UMath.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f;
                             _orbit = 180f;
                         }
                         else
                         {
                             _orbit -= Dt * 45f;
-                            at = _target + new Vector2(Mathf.Cos(_orbit * Mathf.Deg2Rad), Mathf.Sin(_orbit * Mathf.Deg2Rad)) * radius;
+                            at = UMath.Add(_target, UMath.Mul(new Vector2 { x = UMath.Cos(_orbit * Mathf.Deg2Rad), y = UMath.Sin(_orbit * Mathf.Deg2Rad) }, radius));
                             heading = _orbit - 180f;
                         }
                         Place(at, heading);
                         if (Due(p))
                         {
                             _leg[0] = _path[0];
-                            _leg[1] = Vector2.Lerp(_path[0], _path[1], Mathf.Min(p / Outbound, 1f));
+                            _leg[1] = UMath.Lerp(_path[0], _path[1], UMath.Min(p / Outbound, 1f));
                             Polyline(_live, _leg, 1.4f, A(Own, 140), dash: true);
                             _live.Commit();
                         }
@@ -1086,14 +1087,14 @@ namespace CLASSIFIED
                         // so the column bends with the road instead of cutting its corners. The
                         // danger area pulses while the head of the column is in it.
                         _mover.gameObject.SetActive(false);
-                        float head = Mathf.Lerp(0.06f, 0.94f, p);
-                        bool inDanger = (Along(_path, head) - _danger).magnitude < 34f;
+                        float head = UMath.Lerp(0.06f, 0.94f, p);
+                        bool inDanger = UMath.Magnitude((UMath.Sub(Along(_path, head), _danger))) < 34f;
                         // In the danger area the pulse redraws a dozen times a second; else only as the column moves.
-                        if (Due(inDanger ? 10f + Mathf.Repeat(Mathf.Floor(t * 12f), 1000f) * 0.001f : p))
+                        if (Due(inDanger ? 10f + UMath.Repeat(UMath.Floor(t * 12f), 1000f) * 0.001f : p))
                         {
                             if (inDanger)
                             {
-                                _live.Disc(P(_danger.x, _danger.y), 26f * U, A(Enemy, (byte)(30 + 30 * Mathf.Abs(Mathf.Sin(t * 5f)))));
+                                _live.Disc(P(_danger.x, _danger.y), 26f * U, A(Enemy, (byte)(30 + 30 * UMath.Abs(UMath.Sin(t * 5f)))));
                             }
                             Polyline(_live, Part(_path, head), 3f, A(Own, 70));
                             for (int k = 0; k < 4; k++)
@@ -1104,10 +1105,10 @@ namespace CLASSIFIED
                                     break;
                                 }
                                 Vector2 at = Along(_path, f);
-                                Vector2 dir = (at - Along(_path, Mathf.Max(0f, f - 0.01f))).normalized;
-                                Vector2 side = new Vector2(-dir.y, dir.x);
-                                Vector2 front = at + dir * 6.5f;
-                                Vector2 back = at - dir * 6.5f;
+                                Vector2 dir = UMath.Normalized((UMath.Sub(at, Along(_path, UMath.Max(0f, f - 0.01f)))));
+                                Vector2 side = new Vector2 { x = -dir.y, y = dir.x };
+                                Vector2 front = UMath.Add(at, UMath.Mul(dir, 6.5f));
+                                Vector2 back = UMath.Sub(at, UMath.Mul(dir, 6.5f));
                                 _quad[0] = P(front.x + side.x * 4.5f, front.y + side.y * 4.5f);
                                 _quad[1] = P(front.x - side.x * 4.5f, front.y - side.y * 4.5f);
                                 _quad[2] = P(back.x - side.x * 4.5f, back.y - side.y * 4.5f);
@@ -1123,8 +1124,8 @@ namespace CLASSIFIED
                         // Out to the casualties, then back.
                         float leg = p < 0.5f ? p * 2f : 2f - p * 2f;
                         Vector2 at = Along(_path, leg);
-                        Vector2 ahead = Along(_path, Mathf.Clamp01(leg + (p < 0.5f ? 0.02f : -0.02f))) - at;
-                        Place(at, Mathf.Atan2(ahead.y, ahead.x) * Mathf.Rad2Deg - 90f);
+                        Vector2 ahead = UMath.Sub(Along(_path, UMath.Clamp01(leg + (p < 0.5f ? 0.02f : -0.02f))), at);
+                        Place(at, UMath.Atan2(ahead.y, ahead.x) * Mathf.Rad2Deg - 90f);
                         if (Due(p))
                         {
                             Polyline(_live, Part(_path, p < 0.5f ? leg : 1f), 1.4f, A(Own, 150), dash: true);
@@ -1135,8 +1136,8 @@ namespace CLASSIFIED
                     case Operation.Surveillance:
                     {
                         Vector2 at = Along(_path, p);
-                        Vector2 ahead = Along(_path, Mathf.Min(1f, p + 0.02f)) - at;
-                        Place(at, Mathf.Atan2(ahead.y, ahead.x) * Mathf.Rad2Deg - 90f);
+                        Vector2 ahead = UMath.Sub(Along(_path, UMath.Min(1f, p + 0.02f)), at);
+                        Place(at, UMath.Atan2(ahead.y, ahead.x) * Mathf.Rad2Deg - 90f);
                         if (Due(p))
                         {
                             Polyline(_live, Part(_path, p), 1.4f, A(Enemy, 170), dash: true);
@@ -1148,10 +1149,10 @@ namespace CLASSIFIED
                     {
                         // The arrow carries its own head: no marker.
                         _mover.gameObject.SetActive(false);
-                        float reach = Mathf.Max(0.04f, p);
+                        float reach = UMath.Max(0.04f, p);
                         if (Due(p))
                         {
-                            BroadArrow(_live, Part(_path, reach), 10f, Own, Along(_path, reach) - Along(_path, Mathf.Max(0f, reach - 0.05f)));
+                            BroadArrow(_live, Part(_path, reach), 10f, Own, UMath.Sub(Along(_path, reach), Along(_path, UMath.Max(0f, reach - 0.05f))));
                             _live.Commit();
                         }
                         break;
@@ -1161,15 +1162,15 @@ namespace CLASSIFIED
 
             private void Place(Vector2 at, float heading)
             {
-                _mover.rectTransform.anchoredPosition = P(at.x - _map.center.x, at.y - _map.center.y);
-                _mover.rectTransform.localEulerAngles = new Vector3(0f, 0f, heading);
+                _mover.rectTransform.anchoredPosition = P(at.x - UMath.Center(_map).x, at.y - UMath.Center(_map).y);
+                _mover.rectTransform.localEulerAngles = new Vector3 { x = 0f, y = 0f, z = heading };
             }
 
             /// <summary>Redraws the live layer when the load has moved on enough to show.</summary>
             /// <summary>Whether the moving part of the map needs drawing again for <paramref name="p"/>; if so, cleared for it (the caller draws and commits).</summary>
             private bool Due(float p)
             {
-                if (Mathf.Abs(p - _drawn) < 0.0005f)
+                if (UMath.Abs(p - _drawn) < 0.0005f)
                 {
                     return false;
                 }
@@ -1185,19 +1186,19 @@ namespace CLASSIFIED
             private void Bearings(float t, float p)
             {
                 _live.Clear();
-                float lockOn = Mathf.Clamp01((p - 0.15f) / 0.55f);
+                float lockOn = UMath.Clamp01((p - 0.15f) / 0.55f);
                 for (int i = 0; i < _stations.Length; i++)
                 {
                     Vector2 from = _stations[i];
-                    float exact = Mathf.Atan2(_target.y - from.y, _target.x - from.x);
-                    float error = (1f - lockOn) * (0.6f + 0.25f * i) * Mathf.Sin(t * (0.7f + 0.3f * i) + i) + 0.01f * Mathf.Sin(t * 3f + i);
+                    float exact = UMath.Atan2(_target.y - from.y, _target.x - from.x);
+                    float error = (1f - lockOn) * (0.6f + 0.25f * i) * UMath.Sin(t * (0.7f + 0.3f * i) + i) + 0.01f * UMath.Sin(t * 3f + i);
                     float angle = exact + error;
-                    float reach = _map.width + _map.height;
-                    Vector2 to = from + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * reach;
+                    float reach = UMath.Width(_map) + UMath.Height(_map);
+                    Vector2 to = UMath.Add(from, UMath.Mul(new Vector2 { x = UMath.Cos(angle), y = UMath.Sin(angle) }, reach));
                     _live.Line(P(from.x, from.y), P(to.x, to.y), 1.3f * U, A(Own, 150));
                     float spread = 0.06f + (1f - lockOn) * 0.12f;
-                    Vector2 left = from + new Vector2(Mathf.Cos(angle + spread), Mathf.Sin(angle + spread)) * reach;
-                    Vector2 right = from + new Vector2(Mathf.Cos(angle - spread), Mathf.Sin(angle - spread)) * reach;
+                    Vector2 left = UMath.Add(from, UMath.Mul(new Vector2 { x = UMath.Cos(angle + spread), y = UMath.Sin(angle + spread) }, reach));
+                    Vector2 right = UMath.Add(from, UMath.Mul(new Vector2 { x = UMath.Cos(angle - spread), y = UMath.Sin(angle - spread) }, reach));
                     _live.Polygon(new[] { P(from.x, from.y), P(left.x, left.y), P(right.x, right.y) }, A(Own, 10));
                 }
                 if (lockOn >= 1f)
@@ -1207,8 +1208,8 @@ namespace CLASSIFIED
                     {
                         float a0 = k * Mathf.PI / 12f;
                         float a1 = (k + 1) * Mathf.PI / 12f;
-                        Vector2 e0 = _target + new Vector2(Mathf.Cos(a0) * 26f, Mathf.Sin(a0) * 14f);
-                        Vector2 e1 = _target + new Vector2(Mathf.Cos(a1) * 26f, Mathf.Sin(a1) * 14f);
+                        Vector2 e0 = UMath.Add(_target, new Vector2 { x = UMath.Cos(a0) * 26f, y = UMath.Sin(a0) * 14f });
+                        Vector2 e1 = UMath.Add(_target, new Vector2 { x = UMath.Cos(a1) * 26f, y = UMath.Sin(a1) * 14f });
                         _live.Line(P(e0.x, e0.y), P(e1.x, e1.y), 1.5f * U, A(Enemy, 200));
                     }
                     _live.Disc(P(_target.x, _target.y), 3f * U, A(Enemy, 230));
@@ -1228,7 +1229,7 @@ namespace CLASSIFIED
                     for (int attempt = 0; attempt < 8; attempt++)
                     {
                         var rect = new Rect(at.x - 16f, at.y - 12f, 32f, 24f);
-                        if (!_taken.Exists(r => r.Overlaps(rect)))
+                        if (!_taken.Exists(r => UMath.Overlaps(r, rect)))
                         {
                             break;
                         }
@@ -1252,7 +1253,7 @@ namespace CLASSIFIED
                             {
                                 float a0 = Mathf.PI * k / 8f;
                                 float a1 = Mathf.PI * (k + 1) / 8f;
-                                s.Line(P(at.x + Mathf.Cos(a0) * 10f, at.y + Mathf.Sin(a0) * 10f), P(at.x + Mathf.Cos(a1) * 10f, at.y + Mathf.Sin(a1) * 10f), 1.6f * U, c);
+                                s.Line(P(at.x + UMath.Cos(a0) * 10f, at.y + UMath.Sin(a0) * 10f), P(at.x + UMath.Cos(a1) * 10f, at.y + UMath.Sin(a1) * 10f), 1.6f * U, c);
                             }
                             s.Line(P(at.x - 10f, at.y), P(at.x + 10f, at.y), 1.6f * U, c);
                             designation = Ru($"до {Rng.Next(2, 5)}0 чел", $"UP TO {Rng.Next(2, 5)}0 PAX");
@@ -1277,7 +1278,7 @@ namespace CLASSIFIED
                         s.Line(P(at.x - 5f, at.y + 5f), P(at.x + 5f, at.y - 5f), 1.2f * U, c);
                         designation = "HOS";
                     }
-                    MapLabel(designation, at + new Vector2(12f, 0f), 8f, A(own ? Own : Enemy, 190));
+                    MapLabel(designation, UMath.Add(at, new Vector2 { x = 12f, y = 0f }), 8f, A(own ? Own : Enemy, 190));
                 }
             }
 
@@ -1288,9 +1289,9 @@ namespace CLASSIFIED
                 Polyline(s, line, 2f, A(Enemy, 200));
                 for (int i = 0; i + 1 < line.Length; i++)
                 {
-                    Vector2 mid = (line[i] + line[i + 1]) * 0.5f;
-                    Vector2 d = (line[i + 1] - line[i]).normalized;
-                    Vector2 n = new Vector2(d.y, -d.x) * 7f;
+                    Vector2 mid = UMath.Mul((UMath.Add(line[i], line[i + 1])), 0.5f);
+                    Vector2 d = UMath.Normalized((UMath.Sub(line[i + 1], line[i])));
+                    Vector2 n = UMath.Mul(new Vector2 { x = d.y, y = -d.x }, 7f);
                     s.Polygon(new[] { P(mid.x - d.x * 4f, mid.y - d.y * 4f), P(mid.x + d.x * 4f, mid.y + d.y * 4f), P(mid.x + n.x, mid.y + n.y) }, A(Enemy, 170));
                     Reserve(mid, 14f, 14f);
                 }
@@ -1307,13 +1308,13 @@ namespace CLASSIFIED
                     }
                     float a0 = i * Mathf.PI * 2f / Steps;
                     float a1 = (i + 1) * Mathf.PI * 2f / Steps;
-                    float wobble0 = 1f + 0.12f * Mathf.Sin(a0 * 3f);
-                    float wobble1 = 1f + 0.12f * Mathf.Sin(a1 * 3f);
-                    s.Line(P(at.x + Mathf.Cos(a0) * radius * wobble0, at.y + Mathf.Sin(a0) * radius * 0.75f * wobble0),
-                        P(at.x + Mathf.Cos(a1) * radius * wobble1, at.y + Mathf.Sin(a1) * radius * 0.75f * wobble1), 1.8f * U, A(Own, 210));
+                    float wobble0 = 1f + 0.12f * UMath.Sin(a0 * 3f);
+                    float wobble1 = 1f + 0.12f * UMath.Sin(a1 * 3f);
+                    s.Line(P(at.x + UMath.Cos(a0) * radius * wobble0, at.y + UMath.Sin(a0) * radius * 0.75f * wobble0),
+                        P(at.x + UMath.Cos(a1) * radius * wobble1, at.y + UMath.Sin(a1) * radius * 0.75f * wobble1), 1.8f * U, A(Own, 210));
                 }
                 Reserve(at, radius * 2f, radius * 1.5f);
-                MapLabel(name, at + new Vector2(0f, radius * 0.75f + 10f), 10f, A(Own, 230), centred: true);
+                MapLabel(name, UMath.Add(at, new Vector2 { x = 0f, y = radius * 0.75f + 10f }), 10f, A(Own, 230), centred: true);
             }
 
             private void PhaseLine(Shape s, float u, string name)
@@ -1331,7 +1332,7 @@ namespace CLASSIFIED
                 s.Line(P(at.x, at.y + 9f), P(at.x - 9f, at.y - 6f), 1.6f * U, c);
                 s.Disc(P(at.x, at.y - 1f), 2f * U, c);
                 Reserve(at, 22f, 20f);
-                MapLabel(name, at + new Vector2(8f, 0f), 8f, c);
+                MapLabel(name, UMath.Add(at, new Vector2 { x = 8f, y = 0f }), 8f, c);
             }
 
             private void Antenna(Shape s, Vector2 at, string name)
@@ -1341,8 +1342,8 @@ namespace CLASSIFIED
                 s.Line(P(at.x, at.y + 8f), P(at.x - 6f, at.y + 14f), 1.4f * U, c);
                 s.Line(P(at.x, at.y + 8f), P(at.x + 6f, at.y + 14f), 1.4f * U, c);
                 s.Disc(P(at.x, at.y - 8f), 2.5f * U, c);
-                Reserve(at + new Vector2(0f, 3f), 16f, 26f);
-                MapLabel(name, at + new Vector2(6f, 0f), 8f, c);
+                Reserve(UMath.Add(at, new Vector2 { x = 0f, y = 3f }), 16f, 26f);
+                MapLabel(name, UMath.Add(at, new Vector2 { x = 6f, y = 0f }), 8f, c);
             }
 
             private void Checkpoint(Shape s, Vector2 at, string name)
@@ -1350,7 +1351,7 @@ namespace CLASSIFIED
                 Color32 c = A(Own, 210);
                 Outline(s, at.x, at.y, 12f, 12f, 1.6f, c);
                 Reserve(at, 16f, 16f);
-                MapLabel(name, at + new Vector2(6f, 0f), 8f, c);
+                MapLabel(name, UMath.Add(at, new Vector2 { x = 6f, y = 0f }), 8f, c);
             }
 
             /// <summary>A start or release point: a flag on a staff, its letters beside it.</summary>
@@ -1360,8 +1361,8 @@ namespace CLASSIFIED
                 s.Disc(P(at.x, at.y), 2.5f * U, c);
                 s.Line(P(at.x, at.y), P(at.x, at.y + 20f), 1.6f * U, c);
                 s.Polygon(new[] { P(at.x, at.y + 20f), P(at.x + 13f, at.y + 16f), P(at.x, at.y + 12f) }, c);
-                Reserve(at + new Vector2(8f, 10f), 26f, 26f);
-                MapLabel(name, at + new Vector2(16f, 16f), 9f, c);
+                Reserve(UMath.Add(at, new Vector2 { x = 8f, y = 10f }), 26f, 26f);
+                MapLabel(name, UMath.Add(at, new Vector2 { x = 16f, y = 16f }), 9f, c);
             }
 
             /// <summary>A danger area: a dashed ring, hatched inside, the ambush symbol at its middle.</summary>
@@ -1372,19 +1373,19 @@ namespace CLASSIFIED
                 for (int k = 0; k < Steps; k += 2)
                 {
                     float a0 = k * Mathf.PI * 2f / Steps, a1 = (k + 1) * Mathf.PI * 2f / Steps;
-                    s.Line(P(at.x + Mathf.Cos(a0) * radius, at.y + Mathf.Sin(a0) * radius), P(at.x + Mathf.Cos(a1) * radius, at.y + Mathf.Sin(a1) * radius), 1.4f * U, c);
+                    s.Line(P(at.x + UMath.Cos(a0) * radius, at.y + UMath.Sin(a0) * radius), P(at.x + UMath.Cos(a1) * radius, at.y + UMath.Sin(a1) * radius), 1.4f * U, c);
                 }
                 for (float o = -radius + 6f; o < radius; o += 7f)
                 {
                     // Diagonal hatching, each line cut at the ring.
-                    float half = Mathf.Sqrt(radius * radius - o * o) - 2f;
-                    Vector2 mid = at + new Vector2(o, o) * 0.7071f;
-                    Vector2 along = new Vector2(1f, -1f) * 0.7071f * half;
+                    float half = UMath.Sqrt(radius * radius - o * o) - 2f;
+                    Vector2 mid = UMath.Add(at, UMath.Mul(new Vector2 { x = o, y = o }, 0.7071f));
+                    Vector2 along = UMath.Mul(UMath.Mul(new Vector2 { x = 1f, y = -1f }, 0.7071f), half);
                     s.Line(P(mid.x - along.x, mid.y - along.y), P(mid.x + along.x, mid.y + along.y), U, A(Enemy, 70));
                 }
-                Ambush(s, at + new Vector2(0f, 6f));
+                Ambush(s, UMath.Add(at, new Vector2 { x = 0f, y = 6f }));
                 Reserve(at, radius * 2f, radius * 2f);
-                MapLabel(name, at + new Vector2(0f, -radius - 10f), 8f, c, centred: true);
+                MapLabel(name, UMath.Add(at, new Vector2 { x = 0f, y = -radius - 10f }), 8f, c, centred: true);
             }
 
             private void Ambush(Shape s, Vector2 at)
@@ -1394,10 +1395,10 @@ namespace CLASSIFIED
                 {
                     float a0 = Mathf.PI * (0.2f + 0.6f * k / 6f);
                     float a1 = Mathf.PI * (0.2f + 0.6f * (k + 1) / 6f);
-                    s.Line(P(at.x + Mathf.Cos(a0) * 16f, at.y - Mathf.Sin(a0) * 16f), P(at.x + Mathf.Cos(a1) * 16f, at.y - Mathf.Sin(a1) * 16f), 1.6f * U, c);
+                    s.Line(P(at.x + UMath.Cos(a0) * 16f, at.y - UMath.Sin(a0) * 16f), P(at.x + UMath.Cos(a1) * 16f, at.y - UMath.Sin(a1) * 16f), 1.6f * U, c);
                 }
                 s.Disc(P(at.x, at.y), 2.5f * U, c);
-                Reserve(at + new Vector2(0f, -8f), 34f, 20f);
+                Reserve(UMath.Add(at, new Vector2 { x = 0f, y = -8f }), 34f, 20f);
             }
 
             private void LandingZone(Shape s, Vector2 at, string name)
@@ -1408,13 +1409,13 @@ namespace CLASSIFIED
                 {
                     float a0 = k * Mathf.PI * 2f / Steps;
                     float a1 = (k + 1) * Mathf.PI * 2f / Steps;
-                    s.Line(P(at.x + Mathf.Cos(a0) * 14f, at.y + Mathf.Sin(a0) * 14f), P(at.x + Mathf.Cos(a1) * 14f, at.y + Mathf.Sin(a1) * 14f), 1.6f * U, c);
+                    s.Line(P(at.x + UMath.Cos(a0) * 14f, at.y + UMath.Sin(a0) * 14f), P(at.x + UMath.Cos(a1) * 14f, at.y + UMath.Sin(a1) * 14f), 1.6f * U, c);
                 }
                 s.Line(P(at.x - 5f, at.y - 7f), P(at.x - 5f, at.y + 7f), 1.6f * U, c);
                 s.Line(P(at.x + 5f, at.y - 7f), P(at.x + 5f, at.y + 7f), 1.6f * U, c);
                 s.Line(P(at.x - 5f, at.y), P(at.x + 5f, at.y), 1.6f * U, c);
                 Reserve(at, 32f, 32f);
-                MapLabel(name, at - new Vector2(0f, 26f), 8f, c, centred: true);
+                MapLabel(name, UMath.Sub(at, new Vector2 { x = 0f, y = 26f }), 8f, c, centred: true);
             }
 
             /// <summary>A building the subject uses: a block with its roof ridge, its name under it.</summary>
@@ -1424,14 +1425,14 @@ namespace CLASSIFIED
                 Outline(s, at.x, at.y, 14f, 10f, 1.6f, c);
                 s.Line(P(at.x - 7f, at.y), P(at.x + 7f, at.y), U, c);
                 Reserve(at, 20f, 16f);
-                MapLabel(name, at - new Vector2(0f, 15f), 8f, c, centred: true);
+                MapLabel(name, UMath.Sub(at, new Vector2 { x = 0f, y = 15f }), 8f, c, centred: true);
             }
 
             /// <summary>The way across the path at f, a unit long.</summary>
             private static Vector2 Side(Vector2[] path, float f)
             {
-                Vector2 d = (Along(path, Mathf.Min(1f, f + 0.02f)) - Along(path, Mathf.Max(0f, f - 0.02f))).normalized;
-                return new Vector2(-d.y, d.x);
+                Vector2 d = UMath.Normalized((UMath.Sub(Along(path, UMath.Min(1f, f + 0.02f)), Along(path, UMath.Max(0f, f - 0.02f)))));
+                return new Vector2 { x = -d.y, y = d.x };
             }
 
             private void AidStation(Shape s, Vector2 at, string name)
@@ -1440,7 +1441,7 @@ namespace CLASSIFIED
                 s.Line(P(at.x - 8f, at.y), P(at.x + 8f, at.y), 4f * U, c);
                 s.Line(P(at.x, at.y - 8f), P(at.x, at.y + 8f), 4f * U, c);
                 Reserve(at, 20f, 20f);
-                MapLabel(name, at - new Vector2(0f, 18f), 8f, c, centred: true);
+                MapLabel(name, UMath.Sub(at, new Vector2 { x = 0f, y = 18f }), 8f, c, centred: true);
             }
 
             /// <summary>A broad arrow along a path: a band with a firm edge and a filled head, as staffs draw an axis of attack.</summary>
@@ -1452,28 +1453,28 @@ namespace CLASSIFIED
                 }
                 // The band runs right up to the base of the head, so the head never runs ahead of it.
                 Vector2 tipAt = path[path.Length - 1];
-                Vector2 heads = heading.sqrMagnitude > 0.0001f ? heading.normalized : (tipAt - path[path.Length - 2]).normalized;
-                Vector2 headBase = tipAt - heads * width * 1.6f;
+                Vector2 heads = UMath.SqrMagnitude(heading) > 0.0001f ? UMath.Normalized(heading) : UMath.Normalized((UMath.Sub(tipAt, path[path.Length - 2])));
+                Vector2 headBase = UMath.Sub(tipAt, UMath.Mul(UMath.Mul(heads, width), 1.6f));
                 for (int i = 0; i + 1 < path.Length; i++)
                 {
                     Vector2 a = path[i];
                     Vector2 b = i + 2 == path.Length ? headBase : path[i + 1];
-                    if ((b - a).sqrMagnitude < 0.25f)
+                    if (UMath.SqrMagnitude((UMath.Sub(b, a))) < 0.25f)
                     {
                         continue;
                     }
                     s.Line(P(a.x, a.y), P(b.x, b.y), width * U, A(color, 46));
-                    Vector2 d = (b - a).normalized;
-                    Vector2 n = new Vector2(-d.y, d.x) * width * 0.5f;
+                    Vector2 d = UMath.Normalized((UMath.Sub(b, a)));
+                    Vector2 n = UMath.Mul(UMath.Mul(new Vector2 { x = -d.y, y = d.x }, width), 0.5f);
                     s.Line(P(a.x + n.x, a.y + n.y), P(b.x + n.x, b.y + n.y), 1.5f * U, A(color, 210));
                     s.Line(P(a.x - n.x, a.y - n.y), P(b.x - n.x, b.y - n.y), 1.5f * U, A(color, 210));
                 }
                 // The head points along the path over its last stretch, not its last tiny step,
                 // which turns from frame to frame.
                 Vector2 tip = path[path.Length - 1];
-                Vector2 dir = heading.sqrMagnitude > 0.0001f ? heading.normalized : (tip - path[path.Length - 2]).normalized;
-                Vector2 side = new Vector2(-dir.y, dir.x);
-                Vector2 baseCentre = tip - dir * width * 1.6f;
+                Vector2 dir = UMath.SqrMagnitude(heading) > 0.0001f ? UMath.Normalized(heading) : UMath.Normalized((UMath.Sub(tip, path[path.Length - 2])));
+                Vector2 side = new Vector2 { x = -dir.y, y = dir.x };
+                Vector2 baseCentre = UMath.Sub(tip, UMath.Mul(UMath.Mul(dir, width), 1.6f));
                 s.Polygon(new[] { P(tip.x, tip.y), P(baseCentre.x + side.x * width, baseCentre.y + side.y * width), P(baseCentre.x - side.x * width, baseCentre.y - side.y * width) }, A(color, 220));
             }
 
@@ -1486,11 +1487,11 @@ namespace CLASSIFIED
                         s.Line(P(points[i].x, points[i].y), P(points[i + 1].x, points[i + 1].y), width * U, color);
                         continue;
                     }
-                    float length = Vector2.Distance(points[i], points[i + 1]);
+                    float length = UMath.Distance(points[i], points[i + 1]);
                     for (float d = 0f; d < length; d += 12f)
                     {
-                        Vector2 a = Vector2.Lerp(points[i], points[i + 1], d / Mathf.Max(1f, length));
-                        Vector2 b = Vector2.Lerp(points[i], points[i + 1], Mathf.Min(d + 7f, length) / Mathf.Max(1f, length));
+                        Vector2 a = UMath.Lerp(points[i], points[i + 1], d / UMath.Max(1f, length));
+                        Vector2 b = UMath.Lerp(points[i], points[i + 1], UMath.Min(d + 7f, length) / UMath.Max(1f, length));
                         s.Line(P(a.x, a.y), P(b.x, b.y), width * U, color);
                     }
                 }
@@ -1500,15 +1501,15 @@ namespace CLASSIFIED
             private Vector2[] Wander(Vector2 a, Vector2 b, float amount, int count)
             {
                 var points = new Vector2[count + 1];
-                Vector2 d = b - a;
-                Vector2 n = new Vector2(-d.y, d.x).normalized;
+                Vector2 d = UMath.Sub(b, a);
+                Vector2 n = UMath.Normalized(new Vector2 { x = -d.y, y = d.x });
                 float phase = Range(0f, 6.28f);
                 float k = Range(1.2f, 2.4f);
                 for (int i = 0; i <= count; i++)
                 {
                     float f = i / (float)count;
-                    float off = Mathf.Sin(f * Mathf.PI * k + phase) * Mathf.Sin(f * Mathf.PI) * amount * d.magnitude;
-                    points[i] = a + d * f + n * off;
+                    float off = UMath.Sin(f * Mathf.PI * k + phase) * UMath.Sin(f * Mathf.PI) * amount * UMath.Magnitude(d);
+                    points[i] = UMath.Add(UMath.Add(a, UMath.Mul(d, f)), UMath.Mul(n, off));
                 }
                 return points;
             }
@@ -1520,24 +1521,24 @@ namespace CLASSIFIED
                 for (int i = 0; i <= count; i++)
                 {
                     float f = i / (float)count;
-                    points[i] = (1 - f) * (1 - f) * a + 2f * (1 - f) * f * bend + f * f * b;
+                    points[i] = UMath.Add(UMath.Add(UMath.Mul((1 - f) * (1 - f), a), UMath.Mul(2f * (1 - f) * f, bend)), UMath.Mul(f * f, b));
                 }
                 return points;
             }
 
             private static Vector2 Along(Vector2[] path, float f)
             {
-                f = Mathf.Clamp01(f) * (path.Length - 1);
-                int i = Mathf.Min(Mathf.FloorToInt(f), path.Length - 2);
-                return Vector2.Lerp(path[i], path[i + 1], f - i);
+                f = UMath.Clamp01(f) * (path.Length - 1);
+                int i = UMath.Min(UMath.FloorToInt(f), path.Length - 2);
+                return UMath.Lerp(path[i], path[i + 1], f - i);
             }
 
             /// <summary>The path as far as f of it.</summary>
             private static Vector2[] Part(Vector2[] path, float f)
             {
-                f = Mathf.Clamp01(f);
+                f = UMath.Clamp01(f);
                 float at = f * (path.Length - 1);
-                int whole = Mathf.Min(Mathf.FloorToInt(at), path.Length - 2);
+                int whole = UMath.Min(UMath.FloorToInt(at), path.Length - 2);
                 var points = new Vector2[whole + 2];
                 for (int i = 0; i <= whole; i++)
                 {

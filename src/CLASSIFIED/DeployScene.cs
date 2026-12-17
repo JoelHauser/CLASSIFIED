@@ -1,3 +1,4 @@
+using SPTushonka.Reflection.Il2Cpp;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -48,8 +49,14 @@ namespace CLASSIFIED
     /// </summary>
     internal static class DeployScene
     {
-        private static readonly AccessTools.FieldRef<EnvironmentUI, EnvironmentUIRoot> CurrentEnvironment =
-            Field<EnvironmentUI, EnvironmentUIRoot>("_currentEnvironment");
+        /// <summary>The environment on show. On IL2CPP the field is an interop property.</summary>
+        private static EnvironmentUIRoot CurrentEnvironment(EnvironmentUI environment) => environment._currentEnvironment;
+
+        /// <summary>
+        /// The player model the deploy screen was asked to show while the terminal covered it, kept
+        /// so it can be shown after all if the terminal leaves early (1.3.5 passes it in).
+        /// </summary>
+        private static PlayerVisualRepresentation _skippedVisual;
 
         /// <summary>How much of a frame at the limit the loading work may take; the rest is for drawing.</summary>
         private const float LoadShare = 0.75f;
@@ -77,26 +84,26 @@ namespace CLASSIFIED
 
         private static readonly List<HiddenCanvas> Hidden = new List<HiddenCanvas>(4);
 
-        internal static void Apply(Harmony harmony)
+        internal static void Apply()
         {
             MethodInfo showModel = AccessTools.Method(typeof(MatchmakerTimeHasCome), nameof(MatchmakerTimeHasCome.ShowPlayerModel));
             if (showModel != null)
             {
-                harmony.Patch(showModel, prefix: new HarmonyMethod(typeof(DeployScene), nameof(SkipModel)));
+                new SkipModelPatch(showModel).Enable();
             }
             else
             {
-                ClassifiedPlugin.Log.LogWarning("MatchmakerTimeHasCome.ShowPlayerModel not found; the deploy screen's player model still loads under the terminal.");
+                ClassifiedPlugin.Logger.LogWarning("MatchmakerTimeHasCome.ShowPlayerModel not found; the deploy screen's player model still loads under the terminal.");
             }
 
             MethodInfo forceMode = AccessTools.Method(typeof(JobScheduler), nameof(JobScheduler.SetForceMode));
             if (forceMode != null)
             {
-                harmony.Patch(forceMode, prefix: new HarmonyMethod(typeof(DeployScene), nameof(KeepBoost)));
+                new KeepBoostPatch(forceMode).Enable();
             }
             else
             {
-                ClassifiedPlugin.Log.LogWarning("JobScheduler.SetForceMode not found; a raid-load frame rate limit only applies until the game resets it.");
+                ClassifiedPlugin.Logger.LogWarning("JobScheduler.SetForceMode not found; a raid-load frame rate limit only applies until the game resets it.");
             }
         }
 
@@ -140,7 +147,7 @@ namespace CLASSIFIED
                     HideCanvas(preloader.MenuTaskBar != null ? preloader.MenuTaskBar.gameObject : null);
                     HideCanvas(preloader._bottomPanelBackground);
                 }
-                ClassifiedPlugin.Log.LogInfo("Raid load: the game's screens under the terminal are no longer drawn.");
+                ClassifiedPlugin.Logger.LogInfo("Raid load: the game's screens under the terminal are no longer drawn.");
             }
             if (_countdown != null)
             {
@@ -188,23 +195,23 @@ namespace CLASSIFIED
                     {
                         environment.ShowEnvironment(true);
                     }
-                    EnvironmentUIRoot root = CurrentEnvironment != null ? CurrentEnvironment(environment) : null;
+                    EnvironmentUIRoot root = CurrentEnvironment(environment);
                     if (_cameraWasOn && root != null)
                     {
                         root.SetCameraActive(true);
                     }
-                    ClassifiedPlugin.Log.LogInfo("Raid load: the terminal left early; the menu background is back.");
+                    ClassifiedPlugin.Logger.LogInfo("Raid load: the terminal left early; the menu background is back.");
                 }
                 if (skippedModel && current == EEftScreenType.TimeHasCome && screen != null && screen.isActiveAndEnabled)
                 {
-                    Task load = screen.ShowPlayerModel();
-                    load.ContinueWith(t => ClassifiedPlugin.Log.LogWarning("Raid load: the player model did not come back: " + t.Exception?.GetBaseException().Message),
+                    Task load = screen.ShowPlayerModel(_skippedVisual).AsManaged();
+                    load.ContinueWith(t => ClassifiedPlugin.Logger.LogWarning("Raid load: the player model did not come back: " + t.Exception?.GetBaseException().Message),
                         TaskContinuationOptions.OnlyOnFaulted);
                 }
             }
             catch (Exception e)
             {
-                ClassifiedPlugin.Log.LogWarning("Raid load: could not give the deploy screen back what the terminal switched off: " + e.Message);
+                ClassifiedPlugin.Logger.LogWarning("Raid load: could not give the deploy screen back what the terminal switched off: " + e.Message);
             }
         }
 
@@ -220,9 +227,11 @@ namespace CLASSIFIED
             try
             {
                 EnvironmentUI environment = MonoBehaviourSingleton<EnvironmentUI>.Instance;
-                EnvironmentUIRoot root = CurrentEnvironment != null ? CurrentEnvironment(environment) : null;
+                EnvironmentUIRoot root = CurrentEnvironment(environment);
                 _environmentWasShown = environment.IsActive;
-                _cameraWasOn = root != null && root.CameraContainer != null && root.CameraContainer.gameObject.activeSelf;
+                // 1.3.5 has no CameraContainer to read back; the camera is on whenever the
+                // environment is shown, which is the only time this switches it.
+                _cameraWasOn = root != null && _environmentWasShown;
                 // Not EnvironmentUI.ShowCameraContainer: that would also switch the game's own camera on.
                 if (_cameraWasOn)
                 {
@@ -235,7 +244,7 @@ namespace CLASSIFIED
             }
             catch (Exception e)
             {
-                ClassifiedPlugin.Log.LogWarning("Raid load: could not switch the menu background off: " + e.Message);
+                ClassifiedPlugin.Logger.LogWarning("Raid load: could not switch the menu background off: " + e.Message);
             }
         }
 
@@ -270,7 +279,7 @@ namespace CLASSIFIED
             }
             catch (Exception e)
             {
-                ClassifiedPlugin.Log.LogWarning($"Raid load: {owner.name} is still drawn under the terminal: {e.Message}");
+                ClassifiedPlugin.Logger.LogWarning($"Raid load: {owner.name} is still drawn under the terminal: {e.Message}");
             }
         }
 
@@ -296,7 +305,7 @@ namespace CLASSIFIED
                 }
                 catch (Exception e)
                 {
-                    ClassifiedPlugin.Log.LogWarning("Raid load: could not give a game screen its canvas back: " + e.Message);
+                    ClassifiedPlugin.Logger.LogWarning("Raid load: could not give a game screen its canvas back: " + e.Message);
                 }
             }
             Hidden.Clear();
@@ -338,12 +347,12 @@ namespace CLASSIFIED
                     _raisedPriority = wantedPriority;
                     _priorityRaised = true;
                 }
-                ClassifiedPlugin.Log.LogInfo($"Raid load: frame rate limit {fps}: loading budget x{(_boost > 0f ? _boost : (Singleton<JobScheduler>.Instantiated ? Singleton<JobScheduler>.Instance.DefaultForceModeMultiplier : 0f)):0.0}, "
+                ClassifiedPlugin.Logger.LogInfo($"Raid load: frame rate limit {fps}: loading budget x{(_boost > 0f ? _boost : (Singleton<JobScheduler>.Instantiated ? Singleton<JobScheduler>.Instance.DefaultForceModeMultiplier : 0f)):0.0}, "
                     + $"asset loading {(_priorityRaised ? _priorPriority + " -> " + _raisedPriority : _priorPriority + " (kept)")}.");
             }
             catch (Exception e)
             {
-                ClassifiedPlugin.Log.LogWarning("Raid load: could not raise the loading budget: " + e.Message);
+                ClassifiedPlugin.Logger.LogWarning("Raid load: could not raise the loading budget: " + e.Message);
             }
         }
 
@@ -370,7 +379,7 @@ namespace CLASSIFIED
             }
             catch (Exception e)
             {
-                ClassifiedPlugin.Log.LogWarning("Raid load: could not put the loading budget back: " + e.Message);
+                ClassifiedPlugin.Logger.LogWarning("Raid load: could not put the loading budget back: " + e.Message);
             }
         }
 
@@ -383,7 +392,7 @@ namespace CLASSIFIED
             }
         }
 
-        private static bool SkipModel(ref Task __result)
+        private static bool SkipModel(PlayerVisualRepresentation playerVisual, ref Il2CppSystem.Threading.Tasks.Task __result)
         {
             if (!_covering)
             {
@@ -391,24 +400,34 @@ namespace CLASSIFIED
             }
             if (!_skippedModel)
             {
-                ClassifiedPlugin.Log.LogInfo("Raid load: the player model is not loaded while the terminal covers the deploy screen.");
+                ClassifiedPlugin.Logger.LogInfo("Raid load: the player model is not loaded while the terminal covers the deploy screen.");
             }
             _skippedModel = true;
-            __result = Task.CompletedTask;
+            _skippedVisual = playerVisual;
+            __result = Il2CppSystem.Threading.Tasks.Task.CompletedTask;
             return false;
         }
 
-        private static AccessTools.FieldRef<TObject, TField> Field<TObject, TField>(string name)
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class SkipModelPatch : ClassifiedTargetPatch
         {
-            try
+            internal SkipModelPatch(System.Reflection.MethodBase target) : base(target)
             {
-                return AccessTools.FieldRefAccess<TObject, TField>(name);
             }
-            catch (Exception e)
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static bool Prefix(PlayerVisualRepresentation playerVisual, ref Il2CppSystem.Threading.Tasks.Task __result) => SkipModel(playerVisual, ref __result);
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class KeepBoostPatch : ClassifiedTargetPatch
+        {
+            internal KeepBoostPatch(System.Reflection.MethodBase target) : base(target)
             {
-                ClassifiedPlugin.Log.LogWarning($"{typeof(TObject).Name}.{name} not found ({e.Message}); the menu background stays on under the terminal.");
-                return null;
             }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix(bool enable, ref float forceModeMultiplier) => KeepBoost(enable, ref forceModeMultiplier);
         }
     }
 }

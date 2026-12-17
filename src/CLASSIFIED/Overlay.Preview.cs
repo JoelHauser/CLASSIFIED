@@ -134,11 +134,11 @@ namespace CLASSIFIED
             }
             else if (Input.GetKeyDown(KeyCode.Minus) || Input.GetKeyDown(KeyCode.KeypadMinus))
             {
-                o._previewSpeed = Mathf.Max(0, o._previewSpeed - 1);
+                o._previewSpeed = UMath.Max(0, o._previewSpeed - 1);
             }
             else if (Input.GetKeyDown(KeyCode.Equals) || Input.GetKeyDown(KeyCode.KeypadPlus))
             {
-                o._previewSpeed = Mathf.Min(Speeds.Length - 1, o._previewSpeed + 1);
+                o._previewSpeed = UMath.Min(Speeds.Length - 1, o._previewSpeed + 1);
             }
             else if (Input.GetKeyDown(KeyCode.V))
             {
@@ -262,7 +262,7 @@ namespace CLASSIFIED
             {
                 // To the start of this step, or of the one before if this one has only just begun.
                 int to = StartupTracker.StepElapsed > 0.4f ? StartupTracker.Current : StartupTracker.Current - 1;
-                StartupTracker.PreviewSeek(StartupTracker.PreviewStepStart(Mathf.Max(0, to)));
+                StartupTracker.PreviewSeek(StartupTracker.PreviewStepStart(UMath.Max(0, to)));
             }
             else if (Input.GetKeyDown(KeyCode.M))
             {
@@ -465,7 +465,7 @@ namespace CLASSIFIED
 
         private void BuildCaption()
         {
-            _captionBack = MakeImage("PreviewBack", transform, new Color32(0, 0, 0, 200));
+            _captionBack = MakeImage("PreviewBack", transform, new Color32 { r = 0, g = 0, b = 0, a = 200 });
             _caption = MakeText("PreviewCaption", transform, TextAlignmentOptions.Center, Accent);
             _captionState = MakeText("PreviewState", transform, TextAlignmentOptions.Center, Text);
             _captionHelp = MakeText("PreviewHelp", transform, TextAlignmentOptions.Center, Dim);
@@ -507,7 +507,7 @@ namespace CLASSIFIED
 
             Variant v = _variant;
             string key = string.Join("|", v.GetHashCode(), v.Layout, v.Backdrop, v.Frame, v.Intro, v.Bar, v.Outro, v.Glitches,
-                v.FakeDenial, StartupTracker.Current, Mathf.FloorToInt(StartupTracker.Elapsed * 10f), _phase, _previewHold,
+                v.FakeDenial, StartupTracker.Current, UMath.FloorToInt(StartupTracker.Elapsed * 10f), _phase, _previewHold,
                 _previewSpeed, _previewLoop, _view, _shot, _browsing, _browseIndex);
             if (key == _captionKey)
             {
@@ -516,10 +516,10 @@ namespace CLASSIFIED
             _captionKey = key;
 
             Theme theme = v.Theme;
-            _caption.color = theme.Accent;
-            _captionState.color = theme.Text;
-            _captionHelp.color = theme.Dim;
-            _captionBack.color = Theme.WithAlpha(Color32.Lerp(theme.Ink, new Color32(0, 0, 0, 255), 0.5f), 215);
+            _caption.color = UMath.ToColor(theme.Accent);
+            _captionState.color = UMath.ToColor(theme.Text);
+            _captionHelp.color = UMath.ToColor(theme.Dim);
+            _captionBack.color = UMath.ToColor(Theme.WithAlpha(UMath.Lerp(theme.Ink, new Color32 { r = 0, g = 0, b = 0, a = 255 }, 0.5f), 215));
 
             StringBuilder b = _captionBuilder.Clear();
             b.Append(_showreel ? $"SHOWREEL  {_shot + 1} / {_reel.Length}" : "PREVIEW").Append("  //  ");
@@ -537,14 +537,14 @@ namespace CLASSIFIED
             if (_browsing && !_showreel)
             {
                 string[] all = Kit.Catalogue();
-                int at = Mathf.Clamp(_browseIndex, 0, all.Length - 1);
+                int at = UMath.Clamp(_browseIndex, 0, all.Length - 1);
                 b.Append($"ITEM {at + 1} / {all.Length}  ").Append(all[at].ToUpperInvariant()).Append("  //  ");
             }
             if (_phase == Phase.Loading)
             {
                 b.Append(_previewKind == RunKind.Deploy && !_showreel ? "RAID LOAD  //  " : "LAUNCH  //  ");
-                b.Append($"STEP {Mathf.Max(0, StartupTracker.Current) - StartupTracker.FirstStep + 1:00} / {StartupTracker.RunSteps:00}  ");
-                b.Append(StartupTracker.Labels[Mathf.Max(0, StartupTracker.Current)].ToUpperInvariant());
+                b.Append($"STEP {UMath.Max(0, StartupTracker.Current) - StartupTracker.FirstStep + 1:00} / {StartupTracker.RunSteps:00}  ");
+                b.Append(StartupTracker.Labels[UMath.Max(0, StartupTracker.Current)].ToUpperInvariant());
                 b.Append($"  //  {StartupTracker.Elapsed:0.0}s OF {StartupTracker.PreviewTotal:0.0}s");
             }
             else
@@ -600,7 +600,7 @@ namespace CLASSIFIED
             }
             PlayPreview(_previewVariant);
             ShowCurtain(true);
-            ClassifiedPlugin.Log.LogInfo("Preview: looping.");
+            ClassifiedPlugin.Logger.LogInfo("Preview: looping.");
             return true;
         }
 
@@ -615,7 +615,7 @@ namespace CLASSIFIED
         {
             if (_curtain == null)
             {
-                var go = new GameObject("ClassifiedCurtain", typeof(RectTransform));
+                var go = Il2CppCompat.NewRect("ClassifiedCurtain");
                 DontDestroyOnLoad(go);
                 var canvas = go.AddComponent<Canvas>();
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -626,7 +626,7 @@ namespace CLASSIFIED
             }
             if (on && _variant != null)
             {
-                _curtain.color = Ink;
+                _curtain.color = UMath.ToColor(Ink);
             }
             if (_curtain.transform.parent.gameObject.activeSelf != on)
             {
