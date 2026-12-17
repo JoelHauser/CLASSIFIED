@@ -39,7 +39,7 @@ namespace CLASSIFIED
             float edge = w * 0.5f - 72f;
             float stripHalf = w * 0.5f - 118f;
             left = right = strip = default;
-            strip = Rect.MinMaxRect(-stripHalf, ArtStripBottom, stripHalf, ArtStripTop);
+            strip = UMath.MinMaxRect(-stripHalf, ArtStripBottom, stripHalf, ArtStripTop);
             switch (_layout)
             {
                 case LayoutKind.Centered:
@@ -48,8 +48,8 @@ namespace CLASSIFIED
                     {
                         return false;
                     }
-                    left = Rect.MinMaxRect(-edge, ArtFloor, -360f, ArtTop);
-                    right = Rect.MinMaxRect(360f, ArtFloor, edge, ArtUnderMemo);
+                    left = UMath.MinMaxRect(-edge, ArtFloor, -360f, ArtTop);
+                    right = UMath.MinMaxRect(360f, ArtFloor, edge, ArtUnderMemo);
                     return true;
                 case LayoutKind.Sidebar:
                 {
@@ -60,9 +60,9 @@ namespace CLASSIFIED
                         return false;
                     }
                     float middle = (open + edge) * 0.5f;
-                    left = Rect.MinMaxRect(open, ArtFloor, middle - 20f, ArtTop);
-                    right = Rect.MinMaxRect(middle + 20f, ArtFloor, edge, ArtUnderMemo);
-                    strip = Rect.MinMaxRect(open, ArtStripBottom, Mathf.Min(edge, stripHalf), ArtStripTop);
+                    left = UMath.MinMaxRect(open, ArtFloor, middle - 20f, ArtTop);
+                    right = UMath.MinMaxRect(middle + 20f, ArtFloor, edge, ArtUnderMemo);
+                    strip = UMath.MinMaxRect(open, ArtStripBottom, UMath.Min(edge, stripHalf), ArtStripTop);
                     return true;
                 }
                 case LayoutKind.Split:
@@ -72,8 +72,8 @@ namespace CLASSIFIED
                     bool brandLeft = _layout == LayoutKind.Split;
                     const float UnderBrand = -160f;
                     const float UnderReadout = -120f;
-                    left = Rect.MinMaxRect(-edge, ArtFloor, -30f, brandLeft ? UnderBrand : UnderReadout);
-                    right = Rect.MinMaxRect(30f, ArtFloor, edge, brandLeft ? UnderReadout : UnderBrand);
+                    left = UMath.MinMaxRect(-edge, ArtFloor, -30f, brandLeft ? UnderBrand : UnderReadout);
+                    right = UMath.MinMaxRect(30f, ArtFloor, edge, brandLeft ? UnderReadout : UnderBrand);
                     return true;
                 }
                 default:
@@ -122,7 +122,7 @@ namespace CLASSIFIED
             protected RectTransform Clip(Rect area)
             {
                 RectTransform rect = MakeRect("Clip", R);
-                Place(rect, area.center.x * U, area.center.y * U, area.width * U, area.height * U);
+                Place(rect, UMath.Center(area).x * U, UMath.Center(area).y * U, UMath.Width(area) * U, UMath.Height(area) * U);
                 rect.gameObject.AddComponent<RectMask2D>();
                 return rect;
             }

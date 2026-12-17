@@ -1,4 +1,6 @@
 using BepInEx;
+using SPTushonka.Reflection.Il2Cpp;
+using BepInEx.Unity.IL2CPP;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
@@ -55,17 +57,23 @@ namespace CLASSIFIED
     /// </summary>
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
     [BepInDependency(AccessGrantedGuid, BepInDependency.DependencyFlags.SoftDependency)]
-    public class ClassifiedPlugin : BaseUnityPlugin
+    public class ClassifiedPlugin : BasePlugin
     {
+        /// <summary>Set when the plugin could not start: its runner then does nothing.</summary>
+        internal static bool Disabled;
+
+        /// <summary>The loaded plugin, for its runner to call into.</summary>
+        internal static ClassifiedPlugin Instance;
+
         public const string PluginGuid = "com.mybutthasarash.classified";
         public const string PluginName = "CLASSIFIED";
 
         /// <summary>Must match the csproj's Version. Two places, and they have to agree.</summary>
-        public const string PluginVersion = "1.3.0";
+        public const string PluginVersion = "2.0.0";
 
         private const string AccessGrantedGuid = "com.mybutthasarash.accessgranted";
 
-        internal static ManualLogSource Log;
+        internal static ManualLogSource Logger;
 
         internal static ConfigEntry<bool> Enabled;
         internal static ConfigEntry<FactionChoice> FactionSetting;
@@ -95,7 +103,7 @@ namespace CLASSIFIED
         private const string DeployScreenGuid = "com.mybutthasarash.deployscreen";
 
         /// <summary>Whether Deploy Screen Overhaul is installed: it draws the same screen. Asked when a raid loads, since it may load after this plugin.</summary>
-        internal static bool DeployScreenInstalled => BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(DeployScreenGuid);
+        internal static bool DeployScreenInstalled => BepInEx.Unity.IL2CPP.IL2CPPChainloader.Instance.Plugins.ContainsKey(DeployScreenGuid);
 
         /// <summary>
         /// A raid is loading: whether this terminal shows it. Off unless switched on. With Deploy
@@ -120,7 +128,7 @@ namespace CLASSIFIED
                     case DeployScreenMode.TakeTurns:
                         if (StartupTracker.Deploys % 2 == 0)
                         {
-                            Log.LogInfo("Deploy Screen Overhaul is installed: this raid load is its turn.");
+                            Logger.LogInfo("Deploy Screen Overhaul is installed: this raid load is its turn.");
                             return false;
                         }
                         break;
@@ -128,7 +136,7 @@ namespace CLASSIFIED
             }
             if (AccessGrantedInstalled && _standingAside && AccessGrantedShows("Show While Loading Raids"))
             {
-                Log.LogInfo("ACCESS GRANTED showed this launch: its terminal shows the raid loads too.");
+                Logger.LogInfo("ACCESS GRANTED showed this launch: its terminal shows the raid loads too.");
                 return false;
             }
             return true;
@@ -147,7 +155,7 @@ namespace CLASSIFIED
             }
             if (AccessGrantedInstalled && _standingAside && AccessGrantedShows("Show After Raids"))
             {
-                Log.LogInfo("ACCESS GRANTED showed this launch: its terminal shows the way back from the raid too.");
+                Logger.LogInfo("ACCESS GRANTED showed this launch: its terminal shows the way back from the raid too.");
                 return false;
             }
             return true;
@@ -164,16 +172,17 @@ namespace CLASSIFIED
         {
             try
             {
-                if (BepInEx.Bootstrap.Chainloader.PluginInfos.TryGetValue(AccessGrantedGuid, out PluginInfo info) && info.Instance != null
-                    && info.Instance.Config.TryGetEntry(new ConfigDefinition("General", "Enabled"), out ConfigEntry<bool> enabled)
-                    && info.Instance.Config.TryGetEntry(new ConfigDefinition("Raid Loading", setting), out ConfigEntry<bool> entry))
+                if (BepInEx.Unity.IL2CPP.IL2CPPChainloader.Instance.Plugins.TryGetValue(AccessGrantedGuid, out PluginInfo info)
+                    && info.Instance is BepInEx.Unity.IL2CPP.BasePlugin accessGranted
+                    && accessGranted.Config.TryGetEntry(new ConfigDefinition("General", "Enabled"), out ConfigEntry<bool> enabled)
+                    && accessGranted.Config.TryGetEntry(new ConfigDefinition("Raid Loading", setting), out ConfigEntry<bool> entry))
                 {
                     return enabled.Value && entry.Value;
                 }
             }
             catch (System.Exception e)
             {
-                Log.LogDebug("Could not read ACCESS GRANTED's raid setting: " + e.Message);
+                Logger.LogDebug("Could not read ACCESS GRANTED's raid setting: " + e.Message);
             }
             return false;
         }
@@ -194,7 +203,7 @@ namespace CLASSIFIED
         /// <summary>Gives the F12 window time to close, so none of it is in the recording.</summary>
         private const float ShowreelDelay = 0.5f;
 
-        private void Update()
+        internal void PluginUpdate()
         {
             Overlay.RestoreOther();
             if (PreviewKey.Value.IsDown())
@@ -213,7 +222,7 @@ namespace CLASSIFIED
                 }
                 else
                 {
-                    Log.LogInfo("Showreel: plays from the main menu only.");
+                    Logger.LogInfo("Showreel: plays from the main menu only.");
                 }
             }
             if (_showreelAt >= 0f && UnityEngine.Time.unscaledTime >= _showreelAt)
@@ -238,7 +247,7 @@ namespace CLASSIFIED
         {
             try
             {
-                foreach (PluginInfo info in BepInEx.Bootstrap.Chainloader.PluginInfos.Values)
+                foreach (PluginInfo info in BepInEx.Unity.IL2CPP.IL2CPPChainloader.Instance.Plugins.Values)
                 {
                     if (info.Metadata.GUID == "com.bepis.bepinex.configurationmanager" && info.Instance != null)
                     {
@@ -248,14 +257,19 @@ namespace CLASSIFIED
             }
             catch (System.Exception e)
             {
-                Log.LogWarning("Showreel: could not close the F12 window: " + e.Message);
+                Logger.LogWarning("Showreel: could not close the F12 window: " + e.Message);
             }
         }
 
-        private void Awake()
+        public override void Load()
         {
-            Log = Logger;
+            Logger = Log;
 
+
+            // IL2CPP: BasePlugin is not a MonoBehaviour, so Unity callbacks run on an injected component.
+            Il2CppInjection.RegisterAll(typeof(ClassifiedPlugin).Assembly, Log);
+            Instance = this;
+            AddComponent<ClassifiedPluginRunner>();
             Enabled = Config.Bind("General", "Enabled", true,
                 "Show your faction's loading terminal instead of the plain loading text.");
             FactionSetting = Config.Bind("General", "Faction", FactionChoice.Profile,
@@ -326,10 +340,10 @@ namespace CLASSIFIED
 
             StartupTracker.LoadTimings();
             DecideTurn();
-            Patches.Apply(new Harmony(PluginGuid));
+            Patches.Apply();
 
             // If the splash woke before this plugin loaded, its Awake patch never ran.
-            var splash = FindObjectOfType<EFT.UI.SplashScreenPanel>();
+            var splash = UnityEngine.Object.FindObjectOfType<EFT.UI.SplashScreenPanel>();
             if (splash != null)
             {
                 Patches.SplashAwake(splash);
@@ -350,7 +364,7 @@ namespace CLASSIFIED
         /// </summary>
         private static void DecideTurn()
         {
-            AccessGrantedInstalled = BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(AccessGrantedGuid);
+            AccessGrantedInstalled = BepInEx.Unity.IL2CPP.IL2CPPChainloader.Instance.Plugins.ContainsKey(AccessGrantedGuid);
             if (!AccessGrantedInstalled || !Enabled.Value)
             {
                 return;
@@ -369,9 +383,21 @@ namespace CLASSIFIED
                     }
                     break;
             }
-            Log.LogInfo(_standingAside
+            Logger.LogInfo(_standingAside
                 ? "ACCESS GRANTED is installed: this launch is its turn."
                 : "ACCESS GRANTED is installed: this launch is CLASSIFIED's turn.");
+        }
+    }
+
+    /// <summary>Runs the plugin's Unity callbacks (BasePlugin itself is not a MonoBehaviour on IL2CPP).</summary>
+    public class ClassifiedPluginRunner : UnityEngine.MonoBehaviour
+    {
+        public ClassifiedPluginRunner(System.IntPtr pointer) : base(pointer) { }
+
+        private void Update()
+        {
+            if (ClassifiedPlugin.Disabled || ClassifiedPlugin.Instance == null) return;
+            ClassifiedPlugin.Instance.PluginUpdate();
         }
     }
 }

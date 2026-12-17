@@ -112,10 +112,10 @@ namespace CLASSIFIED
             _solidTrack = MakeImage("SolidTrack", c, Faint);
             _solidFill = MakeImage("SolidFill", _solidTrack.transform, Accent);
             RectTransform fill = _solidFill.rectTransform;
-            fill.anchorMin = Vector2.zero;
-            fill.anchorMax = new Vector2(0f, 1f);
-            fill.pivot = new Vector2(0f, 0.5f);
-            fill.offsetMin = fill.offsetMax = Vector2.zero;
+            fill.anchorMin = UMath.Vector2Zero;
+            fill.anchorMax = new Vector2 { x = 0f, y = 1f };
+            fill.pivot = new Vector2 { x = 0f, y = 0.5f };
+            fill.offsetMin = fill.offsetMax = UMath.Vector2Zero;
         }
 
         private void BuildTicker(Transform c)
@@ -125,8 +125,8 @@ namespace CLASSIFIED
             _ticker = MakeText("TickerText", _tickerMask, TextAlignmentOptions.Left, Dim);
             Isolate(_ticker);
             RectTransform rect = _ticker.rectTransform;
-            rect.anchorMin = rect.anchorMax = new Vector2(0f, 0.5f);
-            rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchorMin = rect.anchorMax = new Vector2 { x = 0f, y = 0.5f };
+            rect.pivot = new Vector2 { x = 0f, y = 0.5f };
             _tickerTop = MakeImage("TickerTop", c, Faint);
 
             _tickerBottom = MakeImage("TickerBottom", c, Faint);
@@ -152,35 +152,35 @@ namespace CLASSIFIED
         {
             Theme theme = _variant.Theme;
             ApplyBackdrop();
-            _panel.color = Theme.WithAlpha(Color32.Lerp(Ink, Primary, 0.1f), 215);
-            _panelEdge.color = Theme.WithAlpha(Accent, 90);
-            _sheen.color = Theme.WithAlpha(Accent, 45);
-            _recLabel.color = Warn;
+            _panel.color = UMath.ToColor(Theme.WithAlpha(UMath.Lerp(Ink, Primary, 0.1f), 215));
+            _panelEdge.color = UMath.ToColor(Theme.WithAlpha(Accent, 90));
+            _sheen.color = UMath.ToColor(Theme.WithAlpha(Accent, 45));
+            _recLabel.color = UMath.ToColor(Warn);
 
-            _solidTrack.color = Faint;
-            _solidFill.color = Accent;
-            _ticker.color = Dim;
+            _solidTrack.color = UMath.ToColor(Faint);
+            _solidFill.color = UMath.ToColor(Accent);
+            _ticker.color = UMath.ToColor(Dim);
             _ticker.text = Cyr(_variant.Ticker + _variant.Ticker);
-            _tickerTop.color = _tickerBottom.color = Faint;
+            _tickerTop.color = _tickerBottom.color = UMath.ToColor(Faint);
 
-            _memoPanel.color = Color32.Lerp(Ink, Primary, 0.16f);
-            _memoStripe.color = Accent;
-            _memoTitle.color = Accent;
-            _memoBody.color = Text;
+            _memoPanel.color = UMath.ToColor(UMath.Lerp(Ink, Primary, 0.16f));
+            _memoStripe.color = UMath.ToColor(Accent);
+            _memoTitle.color = UMath.ToColor(Accent);
+            _memoBody.color = UMath.ToColor(Text);
 
 
             Color32 cover = _variant.Intro == IntroKind.Wipe ? Primary
                 : _variant.Intro == IntroKind.TitleCard ? Ink
-                : _variant.Intro == IntroKind.Doors ? Color32.Lerp(Ink, Primary, 0.22f)
-                : new Color32(0, 0, 0, 255);
-            _shutterTop.GetComponent<Image>().color = cover;
-            _shutterBottom.GetComponent<Image>().color = cover;
-            _powerLine.color = _variant.Intro == IntroKind.Crt ? Color32.Lerp(Accent, new Color32(255, 255, 255, 255), 0.6f) : Accent;
-            _introTitle.color = Text;
-            _introSub.color = Accent;
+                : _variant.Intro == IntroKind.Doors ? UMath.Lerp(Ink, Primary, 0.22f)
+                : new Color32 { r = 0, g = 0, b = 0, a = 255 };
+            _shutterTop.GetComponent<Image>().color = UMath.ToColor(cover);
+            _shutterBottom.GetComponent<Image>().color = UMath.ToColor(cover);
+            _powerLine.color = UMath.ToColor(_variant.Intro == IntroKind.Crt ? UMath.Lerp(Accent, new Color32 { r = 255, g = 255, b = 255, a = 255 }, 0.6f) : Accent);
+            _introTitle.color = UMath.ToColor(Text);
+            _introSub.color = UMath.ToColor(Accent);
             _introSub.text = Words(_variant.Motto.Ru, _variant.Motto.En);
             ApplyIntroText();
-            _flash.color = Accent;
+            _flash.color = UMath.ToColor(Accent);
         }
 
         /// <summary>Per-run state of the style parts.</summary>
@@ -195,8 +195,8 @@ namespace CLASSIFIED
             _memo.gameObject.SetActive(false);
             _sheenAt = -1f;
             _solidDrawn = -1f;
-            _content.anchoredPosition = Vector2.zero;
-            _content.localScale = Vector3.one;
+            _content.anchoredPosition = UMath.Vector2Zero;
+            _content.localScale = UMath.Vector3One;
             _flash.gameObject.SetActive(false);
         }
 
@@ -214,7 +214,7 @@ namespace CLASSIFIED
             float u = _u;
             float w = size.x;
             float h = size.y;
-            float cw = Mathf.Min(w, h * 2.1f);
+            float cw = UMath.Min(w, h * 2.1f);
             LayoutKind kind = _variant.Layout;
             if ((kind == LayoutKind.Split || kind == LayoutKind.SplitMirror) && w / h < 1.5f)
             {
@@ -222,7 +222,7 @@ namespace CLASSIFIED
             }
             _layout = kind;
 
-            brand = Vector2.zero;
+            brand = UMath.Vector2Zero;
             brandScale = 1f;
             rx = 0f;
             ry = 0f;
@@ -236,16 +236,16 @@ namespace CLASSIFIED
                 case LayoutKind.SplitMirror:
                 {
                     float side = kind == LayoutKind.Split ? 1f : -1f;
-                    brand = new Vector2(-side * cw * 0.23f, -90f * u);
+                    brand = new Vector2 { x = -side * cw * 0.23f, y = -90f * u };
                     rx = side * cw * 0.2f;
                     ry = 210f * u;
                     break;
                 }
                 case LayoutKind.Sidebar:
                 {
-                    panelWidth = Mathf.Round(620f * u);
+                    panelWidth = UMath.Round(620f * u);
                     float centre = -w * 0.5f + panelWidth * 0.5f;
-                    brand = new Vector2(centre, 200f * u);
+                    brand = new Vector2 { x = centre, y = 200f * u };
                     brandScale = 0.75f;
                     rx = centre;
                     ry = 160f * u;
@@ -254,9 +254,9 @@ namespace CLASSIFIED
                 }
                 case LayoutKind.Dock:
                 {
-                    brand = new Vector2(0f, 96f * u);
+                    brand = new Vector2 { x = 0f, y = 96f * u };
                     brandScale = 1.1f;
-                    barWidth = Mathf.Min(600f * u, (w - 2f * inset - 120f * u) * 0.5f);
+                    barWidth = UMath.Min(600f * u, (w - 2f * inset - 120f * u) * 0.5f);
                     rx = -(barWidth * 0.5f + 40f * u);
                     logX = barWidth * 0.5f + 40f * u;
                     break;
@@ -266,17 +266,17 @@ namespace CLASSIFIED
             }
 
             // Under the current step's detail line, with room so the two never touch.
-            log = new Vector2(rx, ry - 224f * u);
-            chatter = new Vector2(rx, ry - 300f * u);
+            log = new Vector2 { x = rx, y = ry - 224f * u };
+            chatter = new Vector2 { x = rx, y = ry - 300f * u };
             if (kind == LayoutKind.Dock)
             {
-                log = new Vector2(logX, -184f * u);
-                chatter = new Vector2(logX, -268f * u);
+                log = new Vector2 { x = logX, y = -184f * u };
+                chatter = new Vector2 { x = logX, y = -268f * u };
             }
 
             _panel.gameObject.SetActive(kind == LayoutKind.Sidebar || kind == LayoutKind.Dock);
             _panelEdge.gameObject.SetActive(_panel.gameObject.activeSelf);
-            float edge = Mathf.Max(1f, Mathf.Round(u));
+            float edge = UMath.Max(1f, UMath.Round(u));
             if (kind == LayoutKind.Sidebar)
             {
                 Place(_panel.rectTransform, -w * 0.5f + panelWidth * 0.5f, 0f, panelWidth, h + 4f);
@@ -289,8 +289,8 @@ namespace CLASSIFIED
             }
 
             // The memo hugs the top-right edge, under the corner text, in every layout.
-            _memoWidth = Mathf.Min(380f * u, w * 0.5f - inset - 40f * u);
-            _memoSpot = new Vector2(w * 0.5f - inset - 10f * u - _memoWidth * 0.5f, h * 0.5f - inset - 50f * u);
+            _memoWidth = UMath.Min(380f * u, w * 0.5f - inset - 40f * u);
+            _memoSpot = new Vector2 { x = w * 0.5f - inset - 10f * u - _memoWidth * 0.5f, y = h * 0.5f - inset - 50f * u };
         }
 
         /// <summary>Sizes the memo to its text: the title, then the body, with even padding.</summary>
@@ -299,15 +299,15 @@ namespace CLASSIFIED
             float u = _u;
             float width = _memoWidth;
             float textWidth = width - 44f * u;
-            _memoBody.fontSize = Mathf.Round(15f * u);
+            _memoBody.fontSize = UMath.Round(15f * u);
             float bodyHeight = _memoBody.GetPreferredValues(_memoBody.text, textWidth, 0f).y;
-            float height = Mathf.Round(18f * u + 18f * u + 8f * u + bodyHeight + 18f * u);
-            _memo.sizeDelta = new Vector2(Mathf.Round(width), height);
+            float height = UMath.Round(18f * u + 18f * u + 8f * u + bodyHeight + 18f * u);
+            _memo.sizeDelta = new Vector2 { x = UMath.Round(width), y = height };
             Place(_memoStripe.rectTransform, -width * 0.5f + 2f * u, 0f, 4f * u, height);
             SetText(_memoTitle, 10f * u, height * 0.5f - 18f * u - 9f * u, textWidth, 18f * u, 12f * u, 6f);
             SetText(_memoBody, 10f * u, height * 0.5f - 44f * u - bodyHeight * 0.5f, textWidth, bodyHeight + 2f, 15f * u, 2f);
             // Its top edge stays put whatever its height.
-            _memo.anchoredPosition = new Vector2(_memo.anchoredPosition.x, Mathf.Round(_memoSpot.y - height * 0.5f));
+            _memo.anchoredPosition = new Vector2 { x = _memo.anchoredPosition.x, y = UMath.Round(_memoSpot.y - height * 0.5f) };
         }
 
         private void LayoutStyle(Vector2 size, float inset, float halfH)
@@ -318,7 +318,7 @@ namespace CLASSIFIED
 
 
             Place(_sheen.rectTransform, 0f, 0f, size.y * 2.6f, size.y * 0.22f);
-            _sheen.rectTransform.localEulerAngles = new Vector3(0f, 0f, 65f);
+            _sheen.rectTransform.localEulerAngles = new Vector3 { x = 0f, y = 0f, z = 65f };
 
             LayoutFrame(u);
 
@@ -326,10 +326,10 @@ namespace CLASSIFIED
             float tickerWidth = size.x - 2f * (inset + 70f * u);
             float tickerY = -halfH + 44f * u;
             Place(_tickerMask, 0f, tickerY, tickerWidth, 22f * u);
-            _ticker.fontSize = Mathf.Round(12f * u);
+            _ticker.fontSize = UMath.Round(12f * u);
             _ticker.characterSpacing = 6f;
             float textWidth = _ticker.GetPreferredValues(_ticker.text).x;
-            _ticker.rectTransform.sizeDelta = new Vector2(textWidth, 22f * u);
+            _ticker.rectTransform.sizeDelta = new Vector2 { x = textWidth, y = 22f * u };
             _tickerLoop = textWidth * 0.5f;
             Place(_tickerTop.rectTransform, 0f, tickerY + 13f * u, tickerWidth, 1f);
             Place(_tickerBottom.rectTransform, 0f, tickerY - 13f * u, tickerWidth, 1f);
@@ -338,10 +338,10 @@ namespace CLASSIFIED
             _memoOff = _memoWidth >= 240f * u ? 1f : -1f;
             if (_memoOff > 0f)
             {
-                _memoX = Mathf.Round(_memoSpot.x);
+                _memoX = UMath.Round(_memoSpot.x);
                 // How far right the memo starts, to be off the screen.
                 _memoOff = size.x * 0.5f - _memoX + _memoWidth * 0.5f + 20f * u;
-                _memo.anchoredPosition = new Vector2(_memoX + _memoOff, 0f);
+                _memo.anchoredPosition = new Vector2 { x = _memoX + _memoOff, y = 0f };
                 FitMemo();
             }
 
@@ -360,7 +360,7 @@ namespace CLASSIFIED
             Shape part = _frameParts[_partCount];
             _partSpin[_partCount] = spin;
             _partAngle[_partCount] = 0f;
-            part.rectTransform.localEulerAngles = Vector3.zero;
+            part.rectTransform.localEulerAngles = UMath.Vector3Zero;
             part.gameObject.SetActive(true);
             _partCount++;
             return part;
@@ -369,7 +369,7 @@ namespace CLASSIFIED
         private static Vector2 Polar(float radius, float degrees)
         {
             float a = degrees * Mathf.Deg2Rad;
-            return new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * radius;
+            return UMath.Mul(new Vector2 { x = UMath.Sin(a), y = UMath.Cos(a) }, radius);
         }
 
         private void PollItems(float t)
@@ -392,9 +392,9 @@ namespace CLASSIFIED
         {
             bool loading = _phase == Phase.Loading;
             float mood = !loading || StartupTracker.Current >= (int)StepId.Connect ? 1f : 0f;
-            _mood = Mathf.MoveTowards(_mood, mood, _frameDt * 1.2f);
-            _alert = Mathf.MoveTowards(_alert, loading && _slow ? 1f : 0f, _frameDt * 2f);
-            _beat = Mathf.Exp(-(t - _beatAt) * 5f);
+            _mood = UMath.MoveTowards(_mood, mood, _frameDt * 1.2f);
+            _alert = UMath.MoveTowards(_alert, loading && _slow ? 1f : 0f, _frameDt * 2f);
+            _beat = UMath.Exp(-(t - _beatAt) * 5f);
             _spinScale = 1f + 0.8f * _shownFraction + 1.2f * _alert;
         }
 
@@ -404,7 +404,7 @@ namespace CLASSIFIED
             {
                 _partAngle[i] += _partSpin[i] * _frameDt * _spinScale;
                 float z = i == _dialPointer ? PointerAngle() : _partAngle[i] + (i < 2 ? RingKick(t, i) : 0f);
-                _frameParts[i].rectTransform.localEulerAngles = new Vector3(0f, 0f, z);
+                _frameParts[i].rectTransform.localEulerAngles = new Vector3 { x = 0f, y = 0f, z = z };
                 float a = alpha;
                 if (i == _recDot)
                 {
@@ -446,12 +446,12 @@ namespace CLASSIFIED
                 case IntroKind.Crt:
                 {
                     // A CRT switching on: a line flicks across the middle, the picture opens from it.
-                    float line = Mathf.Clamp01(clock / 0.18f);
-                    float lineEase = 1f - Mathf.Pow(1f - line, 3f);
-                    float open = Mathf.Clamp01((clock - 0.2f) / 0.35f);
+                    float line = UMath.Clamp01(clock / 0.18f);
+                    float lineEase = 1f - UMath.Pow(1f - line, 3f);
+                    float open = UMath.Clamp01((clock - 0.2f) / 0.35f);
                     float openEase = open * open * (3f - 2f * open);
-                    PlaceShutters(Mathf.Round(h * 0.5f * openEase), w, h, 1f);
-                    float thickness = Mathf.Max(2f, Mathf.Round(3f * _u));
+                    PlaceShutters(UMath.Round(h * 0.5f * openEase), w, h, 1f);
+                    float thickness = UMath.Max(2f, UMath.Round(3f * _u));
                     Place(_powerLine.rectTransform, 0f, 0f, w * lineEase, thickness);
                     _powerLine.canvasRenderer.SetAlpha(1f - openEase);
                     break;
@@ -459,26 +459,26 @@ namespace CLASSIFIED
                 case IntroKind.TitleCard:
                 {
                     // The company name on a plain card, then the card fades off the screen.
-                    float textIn = Mathf.Clamp01(clock / 0.25f);
-                    float textOut = 1f - Mathf.Clamp01((clock - 0.8f) / 0.2f);
-                    float cover = 1f - Mathf.Clamp01((clock - 0.9f) / 0.35f);
+                    float textIn = UMath.Clamp01(clock / 0.25f);
+                    float textOut = 1f - UMath.Clamp01((clock - 0.8f) / 0.2f);
+                    float cover = 1f - UMath.Clamp01((clock - 0.9f) / 0.35f);
                     PlaceShutters(0f, w, h, cover);
                     _introTitle.canvasRenderer.SetAlpha(textIn * textOut);
-                    _introSub.canvasRenderer.SetAlpha(Mathf.Clamp01((clock - 0.12f) / 0.25f) * textOut);
-                    float rule = 1f - Mathf.Pow(1f - Mathf.Clamp01(clock / 0.6f), 3f);
-                    Place(_powerLine.rectTransform, 0f, -14f * _u, 360f * _u * rule, Mathf.Max(1f, Mathf.Round(2f * _u)));
+                    _introSub.canvasRenderer.SetAlpha(UMath.Clamp01((clock - 0.12f) / 0.25f) * textOut);
+                    float rule = 1f - UMath.Pow(1f - UMath.Clamp01(clock / 0.6f), 3f);
+                    Place(_powerLine.rectTransform, 0f, -14f * _u, 360f * _u * rule, UMath.Max(1f, UMath.Round(2f * _u)));
                     _powerLine.canvasRenderer.SetAlpha(textOut);
                     break;
                 }
                 case IntroKind.Wipe:
                 {
                     // A panel in the unit's colour slides off to the right, an accent edge leading.
-                    float p = Mathf.Clamp01(clock / length);
+                    float p = UMath.Clamp01(clock / length);
                     float ease = p * p * (3f - 2f * p);
                     float x = w * ease;
                     Place(_shutterTop, x, 0f, w + 4f, h + 4f);
                     _shutterTop.GetComponent<Image>().canvasRenderer.SetAlpha(1f);
-                    Place(_powerLine.rectTransform, x - w * 0.5f, 0f, Mathf.Max(3f, Mathf.Round(6f * _u)), h + 4f);
+                    Place(_powerLine.rectTransform, x - w * 0.5f, 0f, UMath.Max(3f, UMath.Round(6f * _u)), h + 4f);
                     _powerLine.canvasRenderer.SetAlpha(1f);
                     break;
                 }
@@ -488,16 +488,16 @@ namespace CLASSIFIED
                 case IntroKind.Doors:
                 {
                     // Lift doors: closed a moment, a light at the seam, then they slide apart.
-                    float p = Mathf.Clamp01((clock - 0.2f) / (length - 0.2f));
+                    float p = UMath.Clamp01((clock - 0.2f) / (length - 0.2f));
                     float ease = p * p * (3f - 2f * p);
                     float half = w * 0.5f;
-                    float open = Mathf.Round(half * ease);
+                    float open = UMath.Round(half * ease);
                     Place(_shutterTop, -half * 0.5f - open, 0f, half + 2f, h + 4f);
                     Place(_shutterBottom, half * 0.5f + open, 0f, half + 2f, h + 4f);
                     _shutterTop.GetComponent<Image>().canvasRenderer.SetAlpha(1f);
                     _shutterBottom.GetComponent<Image>().canvasRenderer.SetAlpha(1f);
-                    float seam = Mathf.Clamp01(clock / 0.2f) * (1f - ease);
-                    Place(_powerLine.rectTransform, 0f, 0f, Mathf.Max(2f, Mathf.Round(2f * _u)), h * Mathf.Clamp01(clock / 0.2f));
+                    float seam = UMath.Clamp01(clock / 0.2f) * (1f - ease);
+                    Place(_powerLine.rectTransform, 0f, 0f, UMath.Max(2f, UMath.Round(2f * _u)), h * UMath.Clamp01(clock / 0.2f));
                     _powerLine.canvasRenderer.SetAlpha(seam);
                     break;
                 }
@@ -542,8 +542,8 @@ namespace CLASSIFIED
                 return;
             }
             float p = age / SheenTime;
-            float x = Mathf.Lerp(-0.75f, 0.75f, p * p * (3f - 2f * p)) * _laidOutSize.x;
-            _sheen.rectTransform.anchoredPosition = new Vector2(Mathf.Round(x), 0f);
+            float x = UMath.Lerp(-0.75f, 0.75f, p * p * (3f - 2f * p)) * _laidOutSize.x;
+            _sheen.rectTransform.anchoredPosition = new Vector2 { x = UMath.Round(x), y = 0f };
         }
 
         private void AnimateTicker()
@@ -553,7 +553,7 @@ namespace CLASSIFIED
                 return;
             }
             _tickerOffset = (_tickerOffset + _frameDt * TickerSpeed * _u * (1f + 0.3f * _shownFraction)) % _tickerLoop;
-            _ticker.rectTransform.anchoredPosition = new Vector2(-Mathf.Round(_tickerOffset), 0f);
+            _ticker.rectTransform.anchoredPosition = new Vector2 { x = -UMath.Round(_tickerOffset), y = 0f };
         }
 
         /// <summary>
@@ -580,8 +580,8 @@ namespace CLASSIFIED
                     : notice.Kind == NoticeKind.Intercept ? Words("РАДИОПЕРЕХВАТ", "INTERCEPT")
                     : Words("ПРИКАЗ", "ORDER");
                 _memoTitle.text = kind + "  //  " + Cyr(notice.From);
-                _memoTitle.color = tone;
-                _memoStripe.color = tone;
+                _memoTitle.color = UMath.ToColor(tone);
+                _memoStripe.color = UMath.ToColor(tone);
                 _memoBody.text = Cyr(Lore.Fill(notice.Body, _random))
                     + (string.IsNullOrEmpty(notice.Signature) ? string.Empty : "\n<alpha=#80><size=80%>" + notice.Signature + "</size>");
                 _memo.gameObject.SetActive(true);
@@ -592,10 +592,10 @@ namespace CLASSIFIED
                 return;
             }
             float age = t - _memoShownAt;
-            float into = Mathf.Clamp01(age / MemoIn);
-            float out1 = Mathf.Clamp01((age - MemoHold) / MemoIn);
-            float slide = (1f - Mathf.Pow(1f - into, 3f)) * (1f - out1 * out1);
-            _memo.anchoredPosition = new Vector2(Mathf.Round(_memoX + _memoOff * (1f - slide)), _memo.anchoredPosition.y);
+            float into = UMath.Clamp01(age / MemoIn);
+            float out1 = UMath.Clamp01((age - MemoHold) / MemoIn);
+            float slide = (1f - UMath.Pow(1f - into, 3f)) * (1f - out1 * out1);
+            _memo.anchoredPosition = new Vector2 { x = UMath.Round(_memoX + _memoOff * (1f - slide)), y = _memo.anchoredPosition.y };
             if (age >= MemoHold + MemoIn)
             {
                 _memoGoneAt = t;
@@ -610,7 +610,7 @@ namespace CLASSIFIED
             float ease = fade * fade * (3f - 2f * fade);
             // Smoother at both ends, for the endings that move the whole picture.
             float glide = fade * fade * fade * (fade * (fade * 6f - 15f) + 10f);
-            Vector2 offset = Vector2.zero;
+            Vector2 offset = UMath.Vector2Zero;
             float emblemScale = 1f;
             float everything = 1f - ease;
             float rest = 1f;
@@ -621,8 +621,8 @@ namespace CLASSIFIED
                 {
                     // The picture goes up and away like a security shutter, all the way off the
                     // screen, fading only as it clears the top.
-                    offset = new Vector2(0f, Mathf.Round(glide * _laidOutSize.y * 1.02f));
-                    float late = Mathf.Clamp01((fade - 0.7f) / 0.3f);
+                    offset = new Vector2 { x = 0f, y = UMath.Round(glide * _laidOutSize.y * 1.02f) };
+                    float late = UMath.Clamp01((fade - 0.7f) / 0.3f);
                     everything = 1f - late * late;
                     break;
                 }
@@ -630,17 +630,17 @@ namespace CLASSIFIED
                 {
                     // Off to the left like the next slide of a presentation, all the way, fading
                     // only as it leaves.
-                    offset = new Vector2(-Mathf.Round(glide * _laidOutSize.x * 1.02f), 0f);
-                    float late = Mathf.Clamp01((fade - 0.7f) / 0.3f);
+                    offset = new Vector2 { x = -UMath.Round(glide * _laidOutSize.x * 1.02f), y = 0f };
+                    float late = UMath.Clamp01((fade - 0.7f) / 0.3f);
                     everything = 1f - late * late;
                     break;
                 }
                 case OutroKind.Sting:
                 {
                     // Everything but the logo and wordmark fades first; they hold a beat, then go.
-                    float first = Mathf.Clamp01(fade / 0.45f);
+                    float first = UMath.Clamp01(fade / 0.45f);
                     rest = 1f - first * first * (3f - 2f * first);
-                    float second = Mathf.Clamp01((fade - 0.6f) / 0.4f);
+                    float second = UMath.Clamp01((fade - 0.6f) / 0.4f);
                     everything = 1f - second * second * (3f - 2f * second);
                     emblemScale = 1f + 0.05f * ease;
                     break;
@@ -663,12 +663,11 @@ namespace CLASSIFIED
             if (_phase != Phase.Loading)
             {
                 _group.alpha = everything;
-                _emblem.localScale = Vector3.one * (_brandScale * emblemScale);
+                _emblem.localScale = UMath.Mul(UMath.Vector3One, (_brandScale * emblemScale));
             }
         }
 
         /// <summary>How long the ending takes: the sting holds on the logo and the shutters travel the whole screen, so they run longer.</summary>
-        private float OutroTime => Mathf.Min(Deploying ? DeployOutroTime : float.MaxValue,
-            _variant.Outro == OutroKind.Sting ? 1f : _variant.Outro == OutroKind.Lift || _variant.Outro == OutroKind.Slide ? 1.05f : FadeTime);
+        private float OutroTime => UMath.Min(Deploying ? DeployOutroTime : float.MaxValue, _variant.Outro == OutroKind.Sting ? 1f : _variant.Outro == OutroKind.Lift || _variant.Outro == OutroKind.Slide ? 1.05f : FadeTime);
     }
 }

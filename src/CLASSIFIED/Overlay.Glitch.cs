@@ -125,7 +125,7 @@ namespace CLASSIFIED
         {
             // Glitches come closer together as the load nears the end, and faster still in alert.
             float gap = _variant.Glitches == GlitchLevel.Heavy ? Range(1.2f, 3.5f) : Range(3.5f, 8f);
-            _nextGlitchAt = t + gap * Mathf.Lerp(1f, 0.6f, _shownFraction) / (1f + _alert);
+            _nextGlitchAt = t + gap * UMath.Lerp(1f, 0.6f, _shownFraction) / (1f + _alert);
         }
 
         private void RandomGlitch(float t)
@@ -173,8 +173,8 @@ namespace CLASSIFIED
         private void StartFx(Fx fx, float t, float duration, int frames, bool onLabel)
         {
             Fx added = fx & ~_fx;
-            _fxUntil = _fx == Fx.None ? t + duration : Mathf.Max(_fxUntil, t + duration);
-            _fxFrames = _fx == Fx.None ? frames : Mathf.Max(_fxFrames, frames);
+            _fxUntil = _fx == Fx.None ? t + duration : UMath.Max(_fxUntil, t + duration);
+            _fxFrames = _fx == Fx.None ? frames : UMath.Max(_fxFrames, frames);
             _fx |= fx;
 
             if ((added & Fx.Tear) != 0)
@@ -241,9 +241,9 @@ namespace CLASSIFIED
             _bandCount = twoBands && _random.Next(2) == 0 ? 2 : 1;
             for (int b = 0; b < _bandCount; b++)
             {
-                _bandY[b] = Mathf.Round(Range(-0.35f, 0.4f) * h);
-                _bandHalf[b] = Mathf.Round(Range(10f, 45f) * _u);
-                _bandShift[b] = Mathf.Round(Range(10f, 40f) * _u) * (_random.Next(2) == 0 ? -1f : 1f);
+                _bandY[b] = UMath.Round(Range(-0.35f, 0.4f) * h);
+                _bandHalf[b] = UMath.Round(Range(10f, 45f) * _u);
+                _bandShift[b] = UMath.Round(Range(10f, 40f) * _u) * (_random.Next(2) == 0 ? -1f : 1f);
             }
             StartFx(Fx.Tear, t, Range(0.06f, 0.12f), 7, false);
         }
@@ -255,15 +255,15 @@ namespace CLASSIFIED
                 float shift = 0f;
                 for (int b = 0; b < _bandCount; b++)
                 {
-                    if (Mathf.Abs(_tearBase[i].y - _bandY[b]) < _bandHalf[b] + _tearHalf[i])
+                    if (UMath.Abs(_tearBase[i].y - _bandY[b]) < _bandHalf[b] + _tearHalf[i])
                     {
                         shift = _bandShift[b];
                     }
                 }
-                _tearables[i].anchoredPosition = _tearBase[i] + new Vector2(shift, 0f);
+                _tearables[i].anchoredPosition = UMath.Add(_tearBase[i], new Vector2 { x = shift, y = 0f });
             }
 
-            float edge = Mathf.Max(1f, Mathf.Round(_u * 1.5f));
+            float edge = UMath.Max(1f, UMath.Round(_u * 1.5f));
             for (int b = 0; b < TearBands; b++)
             {
                 bool on = b < _bandCount;
@@ -284,10 +284,10 @@ namespace CLASSIFIED
         /// <summary>The wordmark, and with <paramref name="onLabel"/> the current line, splits into two colours.</summary>
         private void ShowSplit(bool onLabel)
         {
-            float shift = Mathf.Round(Range(4f, 8f) * _u);
+            float shift = UMath.Round(Range(4f, 8f) * _u);
             Vector2 wordmark = _wordmark.rectTransform.anchoredPosition;
-            _wordmarkGhost.rectTransform.anchoredPosition = wordmark + new Vector2(shift, 0f);
-            _wordmarkSplit.rectTransform.anchoredPosition = wordmark - new Vector2(Mathf.Round(shift * 0.8f), Mathf.Round(_u));
+            _wordmarkGhost.rectTransform.anchoredPosition = UMath.Add(wordmark, new Vector2 { x = shift, y = 0f });
+            _wordmarkSplit.rectTransform.anchoredPosition = UMath.Sub(wordmark, new Vector2 { x = UMath.Round(shift * 0.8f), y = UMath.Round(_u) });
             _wordmarkGhost.enabled = _wordmarkSplit.enabled = true;
             if (!onLabel)
             {
@@ -296,8 +296,8 @@ namespace CLASSIFIED
             Vector2 label = _currentLabel.rectTransform.anchoredPosition;
             _labelGhost.text = _labelSplit.text = _currentLabel.text;
             _labelGhost.maxVisibleCharacters = _labelSplit.maxVisibleCharacters = _currentLabel.maxVisibleCharacters;
-            _labelGhost.rectTransform.anchoredPosition = label + new Vector2(shift, 0f);
-            _labelSplit.rectTransform.anchoredPosition = label - new Vector2(Mathf.Round(shift * 0.8f), 0f);
+            _labelGhost.rectTransform.anchoredPosition = UMath.Add(label, new Vector2 { x = shift, y = 0f });
+            _labelSplit.rectTransform.anchoredPosition = UMath.Sub(label, new Vector2 { x = UMath.Round(shift * 0.8f), y = 0f });
             _labelGhost.enabled = _labelSplit.enabled = true;
         }
 
@@ -331,7 +331,7 @@ namespace CLASSIFIED
         {
             _ringKickWhich = _random.Next(2);
             float spin = _ringKickWhich < _partCount ? _partSpin[_ringKickWhich] : 1f;
-            _ringKick = -15f * Mathf.Sign(spin);
+            _ringKick = -15f * UMath.Sign(spin);
             _ringKickAt = t;
         }
 
@@ -411,7 +411,7 @@ namespace CLASSIFIED
             {
                 case OutroKind.Flash:
                     _sheenAt = t;
-                    _finaleLength = Mathf.Max(_finaleLength, 0.35f);
+                    _finaleLength = UMath.Max(_finaleLength, 0.35f);
                     break;
             }
         }
@@ -438,7 +438,7 @@ namespace CLASSIFIED
         private void ShowLabel(string text, Color32 color)
         {
             _currentLabel.text = text;
-            _currentLabel.color = color;
+            _currentLabel.color = UMath.ToColor(color);
             _currentLabel.maxVisibleCharacters = 0;
             _stepShownAt = _animClock;
         }
@@ -447,9 +447,9 @@ namespace CLASSIFIED
         {
             for (int i = 0; i < _segments.Length; i++)
             {
-                _segments[i].color = color;
+                _segments[i].color = UMath.ToColor(color);
             }
-            _solidFill.color = color;
+            _solidFill.color = UMath.ToColor(color);
         }
 
         private float Range(float min, float max) => min + (float)_random.NextDouble() * (max - min);

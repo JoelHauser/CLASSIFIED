@@ -1,3 +1,4 @@
+using SPTushonka.Reflection.Il2Cpp;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -19,34 +20,39 @@ namespace CLASSIFIED
     /// </summary>
     internal static class Patches
     {
-        internal static void Apply(Harmony harmony)
+        internal static void Apply()
         {
             MethodInfo splashAwake = AccessTools.Method(typeof(SplashScreenPanel), nameof(SplashScreenPanel.Awake));
             if (splashAwake != null)
             {
-                harmony.Patch(splashAwake, postfix: new HarmonyMethod(typeof(Patches), nameof(SplashAwake)));
+                new SplashAwakePatch(splashAwake).Enable();
             }
             else
             {
-                ClassifiedPlugin.Log.LogWarning("SplashScreenPanel.Awake not found; the game's splash will show before the terminal.");
+                ClassifiedPlugin.Logger.LogWarning("SplashScreenPanel.Awake not found; the game's splash will show before the terminal.");
             }
 
-            Prefix(harmony, AccessTools.Method(typeof(TarkovApplication).BaseType, nameof(TarkovApplication.RunFilesChecking)), nameof(VerifyFiles));
-            Prefix(harmony, AccessTools.Method(typeof(ClientApplicationInitOperation), nameof(ClientApplicationInitOperation.Execute)), nameof(MountBundles));
-            Prefix(harmony, AccessTools.Method(typeof(UiPools), nameof(UiPools.Init)), nameof(BuildInterface));
-            Prefix(harmony, AccessTools.Method(typeof(TarkovApplication), nameof(TarkovApplication.LoadLoginScenes)), nameof(LoginScenes));
-            Prefix(harmony, AccessTools.Method(typeof(TarkovApplication), nameof(TarkovApplication.CreateBackend)), nameof(Connect));
-            Prefix(harmony, AccessTools.Method(typeof(TarkovApplication), nameof(TarkovApplication.PrepareGameJob)), nameof(ItemDatabase));
+            Prefix(AccessTools.Method(typeof(TarkovApplication).BaseType, nameof(TarkovApplication.RunFilesChecking)), nameof(VerifyFiles), t => new VerifyFilesPatch(t).Enable());
+            Prefix(AccessTools.Method(typeof(ClientApplicationInitOperation), nameof(ClientApplicationInitOperation.Execute)), nameof(MountBundles), t => new MountBundlesPatch(t).Enable());
+            Prefix(AccessTools.Method(typeof(UiPools), nameof(UiPools.Init)), nameof(BuildInterface), t => new BuildInterfacePatch(t).Enable());
+            Prefix(AccessTools.Method(typeof(TarkovApplication), nameof(TarkovApplication.LoadLoginScenes)), nameof(LoginScenes), t => new LoginScenesPatch(t).Enable());
+            Prefix(AccessTools.Method(typeof(TarkovApplication), nameof(TarkovApplication.CreateBackend)), nameof(Connect), t => new ConnectPatch(t).Enable());
+            // SPT 5 / EFT 1.3.5: PrepareGameJob is inlined; PrepareGame is its caller.
+            Prefix(AccessTools.Method(typeof(TarkovApplication), nameof(TarkovApplication.PrepareGame)), nameof(ItemDatabase), t => new ItemDatabasePatch(t).Enable());
             // ItemIconCreator inherits Init from IconCreatorBase<Item, ItemIcon>.
-            Prefix(harmony, AccessTools.Method(typeof(ItemIconCreator).BaseType, nameof(ItemIconCreator.Init)), nameof(IconCache));
-            Prefix(harmony, AccessTools.Method(typeof(TarkovApplication), nameof(TarkovApplication.GetGlobalConfigAndClientSettingsConfig)), nameof(GameSettings));
-            Prefix(harmony, AccessTools.Method(typeof(EftClientBackendSession), nameof(EftClientBackendSession.GetProfiles)), nameof(Profiles));
-            Prefix(harmony, AccessTools.Method(typeof(DataPrepareOperation), nameof(DataPrepareOperation.SelectProfile)), nameof(SelectProfile));
-            Prefix(harmony, AccessTools.Method(typeof(TarkovApplication), nameof(TarkovApplication.LoadHandbook)), nameof(Handbook));
-            Prefix(harmony, AccessTools.Method(typeof(TarkovApplication), nameof(TarkovApplication.RequestBuildList)), nameof(WeaponBuilds));
-            Prefix(harmony, AccessTools.Method(typeof(PlayerVoiceLoader), nameof(PlayerVoiceLoader.LoadVoice)), nameof(Voice));
-            Prefix(harmony, AccessTools.Method(typeof(TarkovApplication), nameof(TarkovApplication.LoadLocations)), nameof(World));
-            Prefix(harmony, AccessTools.Method(typeof(TarkovApplication), nameof(TarkovApplication.MainMenu)), nameof(MainMenu));
+            Prefix(AccessTools.Method(typeof(ItemIconCreator).BaseType, nameof(ItemIconCreator.Init)), nameof(IconCache), t => new IconCachePatch(t).Enable());
+            // 1.3.5 fetches the global config and client settings in the menu's first network batch.
+            Prefix(AccessTools.Method(typeof(TarkovApplication), nameof(TarkovApplication.StartMenuFirstBatchNetworkLoad)), nameof(GameSettings), t => new GameSettingsPatch(t).Enable());
+            Prefix(AccessTools.Method(typeof(EftClientBackendSession), nameof(EftClientBackendSession.GetProfiles)), nameof(Profiles), t => new ProfilesPatch(t).Enable());
+            // SelectProfile is inlined in 1.3.5; CompleteSelectedProfile finishes the same job.
+            Prefix(AccessTools.Method(typeof(DataPrepareOperation), nameof(DataPrepareOperation.CompleteSelectedProfile)), nameof(SelectProfile), t => new SelectProfilePatch(t).Enable());
+            // Handbook, builds and the rest of the menu data come in the second network batch.
+            Prefix(AccessTools.Method(typeof(TarkovApplication), nameof(TarkovApplication.StartMenuSecondBatchNetworkLoad)), nameof(Handbook), t => new HandbookPatch(t).Enable());
+            Prefix(AccessTools.Method(typeof(TarkovApplication), nameof(TarkovApplication.ApplyMenuSecondBatchPrefetchResults)), nameof(WeaponBuilds), t => new WeaponBuildsPatch(t).Enable());
+            Prefix(AccessTools.Method(typeof(PlayerVoiceLoader), nameof(PlayerVoiceLoader.LoadVoice)), nameof(Voice), t => new VoicePatch(t).Enable());
+            // LoadLocations is inlined in 1.3.5; the menu scene load is the step before the menu opens.
+            Prefix(AccessTools.Method(typeof(TarkovApplication), nameof(TarkovApplication.EnsureMenuUIReadyAsync)), nameof(World), t => new WorldPatch(t).Enable());
+            Prefix(AccessTools.Method(typeof(TarkovApplication), nameof(TarkovApplication.MainMenu)), nameof(MainMenu), t => new MainMenuPatch(t).Enable());
 
             // The overlay draws over everything, so any error the game raises during loading
             // takes it down at once rather than sitting hidden behind it.
@@ -54,16 +60,16 @@ namespace CLASSIFIED
             {
                 if (method.Name == nameof(PreloaderUI.ShowErrorScreen) || method.Name == nameof(PreloaderUI.ShowCriticalErrorScreen))
                 {
-                    harmony.Patch(method, postfix: new HarmonyMethod(typeof(Patches), nameof(ErrorShown)));
+                    new ErrorShownPatch(method).Enable();
                 }
             }
 
             // ACCESS GRANTED carries the same fix; once is enough.
             if (!ClassifiedPlugin.AccessGrantedInstalled)
             {
-                MenuBackgroundFix.Apply(harmony);
+                MenuBackgroundFix.Apply();
             }
-            ApplyDeploy(harmony);
+            ApplyDeploy();
 
             // After the after-action report (or a raid that ended without one) the game unloads
             // the raid and loads the menu again; the launch's own steps from the item database on
@@ -71,31 +77,31 @@ namespace CLASSIFIED
             MethodInfo comeback = AccessTools.Method(typeof(TarkovApplication), nameof(TarkovApplication.ComebackToMainMenu));
             if (comeback != null)
             {
-                harmony.Patch(comeback, prefix: new HarmonyMethod(typeof(Patches), nameof(ComingBack)));
+                new ComingBackPatch(comeback).Enable();
             }
             else
             {
-                ClassifiedPlugin.Log.LogWarning("TarkovApplication.ComebackToMainMenu not found; the terminal will not show after raids.");
+                ClassifiedPlugin.Logger.LogWarning("TarkovApplication.ComebackToMainMenu not found; the terminal will not show after raids.");
             }
 
             MethodInfo show = AccessTools.Method(typeof(ProfileLoadingScreen), nameof(ProfileLoadingScreen.Show), new[] { typeof(bool) });
             if (show == null)
             {
-                ClassifiedPlugin.Log.LogError("ProfileLoadingScreen.Show(bool) not found; the readout will not appear.");
+                ClassifiedPlugin.Logger.LogError("ProfileLoadingScreen.Show(bool) not found; the readout will not appear.");
                 return;
             }
-            harmony.Patch(show, postfix: new HarmonyMethod(typeof(Patches), nameof(ScreenShown)));
+            new ScreenShownPatch(show).Enable();
         }
 
-        private static void Prefix(Harmony harmony, MethodInfo target, string prefix)
+        private static void Prefix(MethodInfo target, string prefix, Action<MethodInfo> enable)
         {
             if (target == null)
             {
                 // A missing step is only a gap in the list, not a reason to lose the rest.
-                ClassifiedPlugin.Log.LogWarning($"No method found for step '{prefix}'; it will show as skipped.");
+                ClassifiedPlugin.Logger.LogWarning($"No method found for step '{prefix}'; it will show as skipped.");
                 return;
             }
-            harmony.Patch(target, prefix: new HarmonyMethod(typeof(Patches), prefix));
+            enable(target);
         }
 
         private static void ScreenShown(ProfileLoadingScreen __instance, bool loading)
@@ -142,7 +148,7 @@ namespace CLASSIFIED
         {
             // Init is shared by the clothing and player icon creators; only the first one, the
             // item icons, marks the step.
-            if (__instance is ItemIconCreator)
+            if ((__instance as Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)?.TryCast<ItemIconCreator>() != null)
             {
                 NoteItemCount();
                 StartupTracker.Reach(StepId.IconCache);
@@ -176,7 +182,7 @@ namespace CLASSIFIED
             }
             catch (Exception e)
             {
-                ClassifiedPlugin.Log.LogDebug($"No profile detail: {e.Message}");
+                ClassifiedPlugin.Logger.LogDebug($"No profile detail: {e.Message}");
             }
         }
 
@@ -188,7 +194,7 @@ namespace CLASSIFIED
             {
                 return names;
             }
-            foreach (EFT.Quests.QuestDataClass quest in profile.QuestsData)
+            foreach (EFT.Quests.QuestStatusData quest in profile.QuestsData)
             {
                 if (quest == null || string.IsNullOrEmpty(quest.Id)
                     || (quest.Status != EFT.Quests.EQuestStatus.Started && quest.Status != EFT.Quests.EQuestStatus.AvailableForFinish))
@@ -216,7 +222,7 @@ namespace CLASSIFIED
                     break;
                 }
             }
-            ClassifiedPlugin.Log.LogInfo($"Profile: {names.Count} tasks under way known to the terminal.");
+            ClassifiedPlugin.Logger.LogInfo($"Profile: {names.Count} tasks under way known to the terminal.");
             return names;
         }
 
@@ -226,43 +232,43 @@ namespace CLASSIFIED
         /// final countdown, and the raid starting. Each hook stands alone: a missing one is logged
         /// and the rest still work.
         /// </summary>
-        private static void ApplyDeploy(Harmony harmony)
+        private static void ApplyDeploy()
         {
             MethodInfo show = null;
             foreach (MethodInfo method in typeof(MatchmakerTimeHasCome).GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly))
             {
-                if (method.Name == nameof(MatchmakerTimeHasCome.Show) && method.GetParameters().Length == 3)
+                // SPT 5 / EFT 1.3.5: Show(controller); the raid settings travel on the controller.
+                if (method.Name == nameof(MatchmakerTimeHasCome.Show) && method.GetParameters().Length == 1)
                 {
                     show = method;
                 }
             }
             if (show == null)
             {
-                ClassifiedPlugin.Log.LogWarning("MatchmakerTimeHasCome.Show not found; the terminal will not show while raids load.");
+                ClassifiedPlugin.Logger.LogWarning("MatchmakerTimeHasCome.Show not found; the terminal will not show while raids load.");
                 return;
             }
-            harmony.Patch(show, prefix: new HarmonyMethod(typeof(Patches), nameof(DeployShown)));
-            DeployScene.Apply(harmony);
-            DeployHook(harmony, AccessTools.Method(typeof(MatchmakerTimeHasCome), nameof(MatchmakerTimeHasCome.ChangeStatus)), prefix: nameof(DeployStatus));
-            DeployHook(harmony, AccessTools.Method(typeof(MatchmakerTimeHasCome), nameof(MatchmakerTimeHasCome.ChangeCancelButtonVisibility)), postfix: nameof(CancelAvailable));
-            DeployHook(harmony, AccessTools.Method(typeof(MatchmakerFinalCountdown), nameof(MatchmakerFinalCountdown.Show), new[] { typeof(Profile), typeof(DateTime) }), postfix: nameof(CountdownShown));
-            DeployHook(harmony, AccessTools.Method(typeof(GameWorld), nameof(GameWorld.OnGameStarted)), postfix: nameof(RaidStarted));
+            new DeployShownPatch(show).Enable();
+            DeployScene.Apply();
+            DeployHook(AccessTools.Method(typeof(MatchingProgressView), nameof(MatchingProgressView.UpdateStatus)), nameof(DeployStatus), t => new DeployStatusPatch(t).Enable());
+            DeployHook(AccessTools.Method(typeof(MatchmakerTimeHasCome), nameof(MatchmakerTimeHasCome.ChangeCancelButtonVisibility)), nameof(CancelAvailable), t => new CancelAvailablePatch(t).Enable());
+            DeployHook(AccessTools.Method(typeof(MatchmakerFinalCountdown), nameof(MatchmakerFinalCountdown.Show), new[] { typeof(MatchmakerFinalCountdown.FinalCountdownScreenController) }), nameof(CountdownShown), t => new CountdownShownPatch(t).Enable());
+            DeployHook(AccessTools.Method(typeof(GameWorld), nameof(GameWorld.OnGameStarted)), nameof(RaidStarted), t => new RaidStartedPatch(t).Enable());
         }
 
-        private static void DeployHook(Harmony harmony, MethodInfo target, string prefix = null, string postfix = null)
+        private static void DeployHook(MethodInfo target, string hook, Action<MethodInfo> enable)
         {
             if (target == null)
             {
-                ClassifiedPlugin.Log.LogWarning($"No method found for raid-load hook '{prefix ?? postfix}'; the raid-loading terminal works without it.");
+                ClassifiedPlugin.Logger.LogWarning($"No method found for raid-load hook '{hook}'; the raid-loading terminal works without it.");
                 return;
             }
-            harmony.Patch(target,
-                prefix: prefix != null ? new HarmonyMethod(typeof(Patches), prefix) : null,
-                postfix: postfix != null ? new HarmonyMethod(typeof(Patches), postfix) : null);
+            enable(target);
         }
 
-        private static void DeployShown(MatchmakerTimeHasCome __instance, RaidSettings raidSettings)
+        private static void DeployShown(MatchmakerTimeHasCome __instance, MatchmakerTimeHasCome.TimeHasComeScreenController controller)
         {
+            RaidSettings raidSettings = controller?.RaidSettings;
             try
             {
                 if (!ClassifiedPlugin.ShowThisDeploy())
@@ -278,7 +284,7 @@ namespace CLASSIFIED
             catch (Exception e)
             {
                 // Never let the terminal stand between the player and a raid.
-                ClassifiedPlugin.Log.LogError("Raid-loading terminal failed to start: " + e);
+                ClassifiedPlugin.Logger.LogError("Raid-loading terminal failed to start: " + e);
                 Overlay.HideNow();
             }
         }
@@ -295,19 +301,32 @@ namespace CLASSIFIED
             catch (Exception e)
             {
                 // Never let the terminal stand between the player and the menu.
-                ClassifiedPlugin.Log.LogError("After-raid terminal failed to start: " + e);
+                ClassifiedPlugin.Logger.LogError("After-raid terminal failed to start: " + e);
                 Overlay.HideNow();
             }
         }
 
-        private static void DeployStatus(string status, float? progress) => StartupTracker.DeployStatus(status, progress);
+        private static void DeployStatus(MatchingProgressView __instance)
+        {
+            MatchingProgress progress = __instance._matchingProgress;
+            if (progress == null)
+            {
+                return;
+            }
+            Il2CppSystem.Nullable<float> stageProgress = progress.CurrentStageProgress;
+            StartupTracker.DeployStage(progress.CurrentStage, stageProgress.HasValue ? stageProgress.Value : (float?)null);
+        }
 
         private static void CancelAvailable(bool available) => Overlay.CanCancel = available;
 
-        private static void CountdownShown(MatchmakerFinalCountdown __instance, DateTime gameStartTime)
+        private static void CountdownShown(MatchmakerFinalCountdown __instance, MatchmakerFinalCountdown.FinalCountdownScreenController controller)
         {
             DeployScene.CountdownShown(__instance);
-            float seconds = (float)(gameStartTime - EFT.DateTimeExtensions.Now).TotalSeconds;
+            if (controller == null)
+            {
+                return;
+            }
+            float seconds = (float)(controller.GameStartTime.ToManaged() - EFT.DateTimeExtensions.Now.ToManaged()).TotalSeconds;
             StartupTracker.ReachCountdown(seconds);
             Overlay.Countdown(seconds);
         }
@@ -343,6 +362,270 @@ namespace CLASSIFIED
                     StartupTracker.SetDetail(StepId.ItemDatabase, $"{count:N0} items");
                 }
             }
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class VerifyFilesPatch : ClassifiedTargetPatch
+        {
+            internal VerifyFilesPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix() => VerifyFiles();
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class MountBundlesPatch : ClassifiedTargetPatch
+        {
+            internal MountBundlesPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix() => MountBundles();
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class BuildInterfacePatch : ClassifiedTargetPatch
+        {
+            internal BuildInterfacePatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix() => BuildInterface();
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class LoginScenesPatch : ClassifiedTargetPatch
+        {
+            internal LoginScenesPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix() => LoginScenes();
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class ConnectPatch : ClassifiedTargetPatch
+        {
+            internal ConnectPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix() => Connect();
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class ItemDatabasePatch : ClassifiedTargetPatch
+        {
+            internal ItemDatabasePatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix() => ItemDatabase();
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class IconCachePatch : ClassifiedTargetPatch
+        {
+            internal IconCachePatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix(object __instance) => IconCache(__instance);
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class GameSettingsPatch : ClassifiedTargetPatch
+        {
+            internal GameSettingsPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix() => GameSettings();
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class ProfilesPatch : ClassifiedTargetPatch
+        {
+            internal ProfilesPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix() => Profiles();
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class SelectProfilePatch : ClassifiedTargetPatch
+        {
+            internal SelectProfilePatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix(IEftSession backendSession) => SelectProfile(backendSession);
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class HandbookPatch : ClassifiedTargetPatch
+        {
+            internal HandbookPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix() => Handbook();
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class WeaponBuildsPatch : ClassifiedTargetPatch
+        {
+            internal WeaponBuildsPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix() => WeaponBuilds();
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class VoicePatch : ClassifiedTargetPatch
+        {
+            internal VoicePatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix() => Voice();
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class WorldPatch : ClassifiedTargetPatch
+        {
+            internal WorldPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix() => World();
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class MainMenuPatch : ClassifiedTargetPatch
+        {
+            internal MainMenuPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix() => MainMenu();
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class SplashAwakePatch : ClassifiedTargetPatch
+        {
+            internal SplashAwakePatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPostfix]
+            private static void Postfix(SplashScreenPanel __instance) => SplashAwake(__instance);
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class ErrorShownPatch : ClassifiedTargetPatch
+        {
+            internal ErrorShownPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPostfix]
+            private static void Postfix() => ErrorShown();
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class ComingBackPatch : ClassifiedTargetPatch
+        {
+            internal ComingBackPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix() => ComingBack();
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class ScreenShownPatch : ClassifiedTargetPatch
+        {
+            internal ScreenShownPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPostfix]
+            private static void Postfix(ProfileLoadingScreen __instance, bool loading) => ScreenShown(__instance, loading);
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class DeployShownPatch : ClassifiedTargetPatch
+        {
+            internal DeployShownPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix(MatchmakerTimeHasCome __instance, MatchmakerTimeHasCome.TimeHasComeScreenController controller) => DeployShown(__instance, controller);
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class DeployStatusPatch : ClassifiedTargetPatch
+        {
+            internal DeployStatusPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPostfix]
+            private static void Postfix(MatchingProgressView __instance) => DeployStatus(__instance);
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class CancelAvailablePatch : ClassifiedTargetPatch
+        {
+            internal CancelAvailablePatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPostfix]
+            private static void Postfix(bool available) => CancelAvailable(available);
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class CountdownShownPatch : ClassifiedTargetPatch
+        {
+            internal CountdownShownPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPostfix]
+            private static void Postfix(MatchmakerFinalCountdown __instance, MatchmakerFinalCountdown.FinalCountdownScreenController controller) => CountdownShown(__instance, controller);
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class RaidStartedPatch : ClassifiedTargetPatch
+        {
+            internal RaidStartedPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPostfix]
+            private static void Postfix() => RaidStarted();
         }
     }
 }

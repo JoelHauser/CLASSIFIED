@@ -1,3 +1,4 @@
+using SPTushonka.Reflection.Il2Cpp;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -182,10 +183,10 @@ namespace CLASSIFIED
                 if (!model || !figures)
                 {
                     problems++;
-                    ClassifiedPlugin.Log.LogWarning($"Item browser: {id}: " + (!model && !figures ? "no model and no figures" : !model ? "no model in the DLL" : "no figures in the data"));
+                    ClassifiedPlugin.Logger.LogWarning($"Item browser: {id}: " + (!model && !figures ? "no model and no figures" : !model ? "no model in the DLL" : "no figures in the data"));
                 }
             }
-            ClassifiedPlugin.Log.LogInfo($"Item browser: {all.Length} items, {problems} with a problem.");
+            ClassifiedPlugin.Logger.LogInfo($"Item browser: {all.Length} items, {problems} with a problem.");
         }
 
         /// <summary>One of the game's own named builds of a weapon (Kit.Pools.cs): drawn as weapon_number.</summary>
@@ -269,7 +270,7 @@ namespace CLASSIFIED
                 }
                 catch (Exception e)
                 {
-                    ClassifiedPlugin.Log.LogDebug($"Could not look for {dll}: {e.Message}");
+                    ClassifiedPlugin.Logger.LogDebug($"Could not look for {dll}: {e.Message}");
                     found = false;
                 }
                 _modInstalled[dll] = found;
@@ -519,6 +520,9 @@ namespace CLASSIFIED
             }
             System.Threading.ThreadPool.QueueUserWorkItem(_ =>
             {
+                // IL2CPP: Unity calls (Mathf, Color32, Vector3...) from a thread the runtime doesn't know abort the
+                // whole game (0x80000003 in GameAssembly). Attach for the length of the work.
+                using var il2cppThread = SPTushonka.Reflection.Il2Cpp.MainThread.AttachToIl2Cpp();
                 foreach (string id in wanted)
                 {
                     WeaponModel model = Decode(id);
@@ -551,13 +555,13 @@ namespace CLASSIFIED
                     }
                     else
                     {
-                        ClassifiedPlugin.Log.LogWarning("Hologram: " + resource + " is missing from the DLL.");
+                        ClassifiedPlugin.Logger.LogWarning("Hologram: " + resource + " is missing from the DLL.");
                     }
                 }
             }
             catch (Exception e)
             {
-                ClassifiedPlugin.Log.LogWarning("Hologram: could not read " + resource + ": " + e.Message);
+                ClassifiedPlugin.Logger.LogWarning("Hologram: could not read " + resource + ": " + e.Message);
                 model = null;
             }
             return model;
@@ -592,13 +596,13 @@ namespace CLASSIFIED
             const float Q = 1f / 32767f;
             for (int i = 0; i < vertices; i++)
             {
-                Vector3 v = new Vector3(r.ReadInt16() * Q, r.ReadInt16() * Q, r.ReadInt16() * Q);
+                Vector3 v = new Vector3 { x = r.ReadInt16() * Q, y = r.ReadInt16() * Q, z = r.ReadInt16() * Q };
                 m.Vertices[i] = v;
-                m.Floor = Mathf.Min(m.Floor, v.y);
-                m.Top = Mathf.Max(m.Top, v.y);
-                m.MinX = Mathf.Min(m.MinX, v.x);
-                m.MaxX = Mathf.Max(m.MaxX, v.x);
-                m.Radius = Mathf.Max(m.Radius, Mathf.Sqrt(v.x * v.x + v.z * v.z));
+                m.Floor = UMath.Min(m.Floor, v.y);
+                m.Top = UMath.Max(m.Top, v.y);
+                m.MinX = UMath.Min(m.MinX, v.x);
+                m.MaxX = UMath.Max(m.MaxX, v.x);
+                m.Radius = UMath.Max(m.Radius, UMath.Sqrt(v.x * v.x + v.z * v.z));
             }
             for (int i = 0; i < faces * 3; i++)
             {
@@ -606,7 +610,7 @@ namespace CLASSIFIED
             }
             for (int i = 0; i < anchors; i++)
             {
-                m.Anchors[i] = new Vector3(r.ReadInt16() * Q, r.ReadInt16() * Q, r.ReadInt16() * Q);
+                m.Anchors[i] = new Vector3 { x = r.ReadInt16() * Q, y = r.ReadInt16() * Q, z = r.ReadInt16() * Q };
                 // UTF-8, its length in bytes: "slot", or "slot|English name|Russian name".
                 int length = r.ReadByte();
                 string[] fields = System.Text.Encoding.UTF8.GetString(r.ReadBytes(length)).Split('|');
@@ -622,7 +626,7 @@ namespace CLASSIFIED
                 Vector3 a = m.Vertices[m.Faces[f * 3]];
                 Vector3 b = m.Vertices[m.Faces[f * 3 + 1]];
                 Vector3 c = m.Vertices[m.Faces[f * 3 + 2]];
-                m.Normals[f] = Vector3.Cross(b - a, c - a).normalized;
+                m.Normals[f] = UMath.Normalized(UMath.Cross(UMath.Sub(b, a), UMath.Sub(c, a)));
             }
             var table = new Dictionary<long, int>(faces * 2);
             var edgeA = new List<int>(faces * 2);
@@ -662,10 +666,10 @@ namespace CLASSIFIED
             m.EdgeF0 = face0.ToArray();
             m.EdgeF1 = face1.ToArray();
             m.Crease = new bool[edges];
-            float cos = Mathf.Cos(CreaseDegrees * Mathf.Deg2Rad);
+            float cos = UMath.Cos(CreaseDegrees * Mathf.Deg2Rad);
             for (int e = 0; e < edges; e++)
             {
-                m.Crease[e] = m.EdgeF1[e] < 0 || shared[e] > 2 || Vector3.Dot(m.Normals[m.EdgeF0[e]], m.Normals[m.EdgeF1[e]]) < cos;
+                m.Crease[e] = m.EdgeF1[e] < 0 || shared[e] > 2 || UMath.Dot(m.Normals[m.EdgeF0[e]], m.Normals[m.EdgeF1[e]]) < cos;
             }
             return m;
         }
@@ -685,6 +689,8 @@ namespace CLASSIFIED
     /// </summary>
     internal sealed class Hologram : MaskableGraphic
     {
+        public Hologram(System.IntPtr pointer) : base(pointer) { }
+
         /// <summary>Rebuilds a second, at most, while it builds in; once whole, it turns slowly enough for fewer.</summary>
         private const float Rate = 60f;
         private const float SettledRate = 60f;
@@ -699,7 +705,7 @@ namespace CLASSIFIED
         internal float Scale = 100f;
         internal float Yaw;
         internal float Pitch = 0.32f;
-        internal Color32 Ink = new Color32(140, 200, 255, 255);
+        internal Color32 Ink = new Color32 { r = 140, g = 200, b = 255, a = 255 };
 
         /// <summary>How much of the item is there, 0 to 1, along its length: building in, or dissolving.</summary>
         internal float Reveal = 1f;
@@ -714,13 +720,13 @@ namespace CLASSIFIED
         internal float TableTurn;
 
         /// <summary>The table's radius, in model units: just outside what the item sweeps.</summary>
-        internal float TableRadius => Model != null ? Mathf.Max(0.35f, Model.Radius * 1.06f) : 1f;
+        internal float TableRadius => Model != null ? UMath.Max(0.35f, Model.Radius * 1.06f) : 1f;
 
         /// <summary>How high the table sits, in model units.</summary>
         internal float TableHeight => Model != null ? Model.Floor - 0.06f : -0.5f;
 
         private float _builtAt = -1f;
-        private Matrix4x4 _rotation = Matrix4x4.identity;
+        private Matrix4x4 _rotation = UMath.Matrix4x4Identity;
         private Vector2[] _screen = new Vector2[0];
         private bool[] _front = new bool[0];
 
@@ -736,16 +742,16 @@ namespace CLASSIFIED
                     return _profile;
                 }
                 byte[] alpha = { 0, 70, 190, 255, 255, 190, 70, 0 };
-                _profile = new Texture2D(1, alpha.Length, TextureFormat.RGBA32, false)
+                _profile = (new Texture2D(1, alpha.Length, TextureFormat.RGBA32, false)
                 {
                     wrapMode = TextureWrapMode.Clamp,
                     filterMode = FilterMode.Bilinear,
                     hideFlags = HideFlags.DontUnloadUnusedAsset
-                };
+                }).KeepLoaded();
                 var pixels = new Color32[alpha.Length];
                 for (int i = 0; i < alpha.Length; i++)
                 {
-                    pixels[i] = new Color32(255, 255, 255, alpha[i]);
+                    pixels[i] = new Color32 { r = 255, g = 255, b = 255, a = alpha[i] };
                 }
                 _profile.SetPixels32(pixels);
                 _profile.Apply(false, true);
@@ -753,18 +759,25 @@ namespace CLASSIFIED
             }
         }
 
-        public override Texture mainTexture => Profile;
+        public override Texture mainTexture
+        {
+            get
+            {
+                try { return Profile; }
+                catch (System.Exception) { return null; }
+            }
+        }
 
         internal static Hologram Create(string name, Transform parent)
         {
-            var go = new GameObject(name, typeof(RectTransform));
+            var go = Il2CppCompat.NewRect(name);
             go.transform.SetParent(parent, false);
             // A canvas of its own: it is rebuilt many times a second.
             go.AddComponent<Canvas>();
             var hologram = go.AddComponent<Hologram>();
             hologram.raycastTarget = false;
-            var rect = (RectTransform)go.transform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            var rect = go.transform.Cast<RectTransform>();
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2 { x = 0.5f, y = 0.5f };
             return hologram;
         }
 
@@ -777,24 +790,24 @@ namespace CLASSIFIED
                 return;
             }
             _builtAt = now;
-            rectTransform.sizeDelta = new Vector2(Scale * 2.4f, Scale * 2f);
+            rectTransform.sizeDelta = new Vector2 { x = Scale * 2.4f, y = Scale * 2f };
             SetVerticesDirty();
         }
 
         /// <summary>Where a point of the model shows, in canvas units from the graphic's centre, in this frame's view.</summary>
         internal Vector2 Project(Vector3 p, out float depth)
         {
-            Vector3 q = _rotation.MultiplyVector(p);
+            Vector3 q = UMath.MultiplyVector(_rotation, p);
             float f = 1f / (1f - q.z * Perspective);
             depth = q.z;
-            return new Vector2(q.x * f * Scale, q.y * f * Scale);
+            return new Vector2 { x = q.x * f * Scale, y = q.y * f * Scale };
         }
 
         /// <summary>How high and low the drawing reaches on screen at a given tilt, in model units: the item's top, the table's front.</summary>
         internal void Extent(float pitch, out float top, out float bottom)
         {
-            float c = Mathf.Cos(pitch);
-            float s = Mathf.Sin(pitch);
+            float c = UMath.Cos(pitch);
+            float s = UMath.Sin(pitch);
             float radius = Model != null ? Model.Radius : 1f;
             top = (Model != null ? Model.Top : 0.5f) * c + radius * s;
             bottom = TableHeight * c - TableRadius * s;
@@ -803,22 +816,41 @@ namespace CLASSIFIED
         // The mesh, built straight into these lists and handed to the canvas renderer: the UI's
         // own VertexHelper keeps eight lists per vertex and was most of the cost.
         private Mesh _mesh;
-        private readonly List<Vector3> _positions = new List<Vector3>(16384);
-        private readonly List<Color32> _colors = new List<Color32>(16384);
-        private readonly List<Vector2> _uvs = new List<Vector2>(16384);
-        private readonly List<int> _indices = new List<int>(24576);
+        // Started small and grown by doubling: mesh.vertices/colors32 take the whole array (the ranged setters have
+        // invalid interop IL), so every rebuild uploads the full capacity. Grown to the model's peak, the unused tail
+        // stays under half; the three vertex buffers grow in step, so their lengths always match.
+        private readonly Il2CppBuffer<Vector3> _positions = new Il2CppBuffer<Vector3>(1024);
+        private readonly Il2CppBuffer<Color32> _colors = new Il2CppBuffer<Color32>(1024);
+        private readonly Il2CppBuffer<Vector2> _uvs = new Il2CppBuffer<Vector2>(1024);
+        private readonly Il2CppBuffer<int> _indices = new Il2CppBuffer<int>(1536);
         private Vector3[] _turned = new Vector3[0];
         private float[] _facing = new float[0];
-        private static readonly Vector2 Solid = new Vector2(0.5f, 0.5f);
-        private static readonly Vector2 EdgeLow = new Vector2(0.5f, 0f);
-        private static readonly Vector2 EdgeHigh = new Vector2(0.5f, 1f);
+        private static readonly Vector2 Solid = new Vector2 { x = 0.5f, y = 0.5f };
+        private static readonly Vector2 EdgeLow = new Vector2 { x = 0.5f, y = 0f };
+        private static readonly Vector2 EdgeHigh = new Vector2 { x = 0.5f, y = 1f };
 
-        protected override void OnPopulateMesh(VertexHelper vh)
+        // SPT 5 (IL2CPP): no OnPopulateMesh override (Graphic has two overloads; see Shape). UpdateGeometry
+        // below replaces the step that would call it. Every override here is called from native UI code, so
+        // nothing may escape them: an exception crossing back into native code kills the game.
+        private static bool _geometryFailed;
+
+        public override void UpdateGeometry()
         {
-            vh.Clear();
+            try
+            {
+                BuildGeometry();
+            }
+            catch (System.Exception e)
+            {
+                if (!_geometryFailed)
+                {
+                    _geometryFailed = true;
+                    ClassifiedPlugin.Logger.LogError("Hologram mesh failed (logged once): " + e);
+                }
+            }
         }
 
-        protected override void UpdateGeometry()
+        private void BuildGeometry()
         {
             if (_mesh == null)
             {
@@ -833,20 +865,29 @@ namespace CLASSIFIED
             _indices.Clear();
             Build();
             _mesh.Clear();
-            _mesh.SetVertices(_positions);
-            _mesh.SetColors(_colors);
-            _mesh.SetUVs(0, _uvs);
-            _mesh.SetTriangles(_indices, 0, false);
+            // Property setters, whole buffers: every SetVertices/SetColors array overload ends in an interop wrapper with invalid IL
+            // (InvalidProgramException). Unused tail vertices are never indexed, so nothing extra draws.
+            _mesh.vertices = _positions.Array;
+            _mesh.colors32 = _colors.Array;
+            _mesh.SetUVs(0, _uvs.Array);
+            _mesh.SetTriangles(_indices.Array, 0, _indices.Count, 0, false, 0);
             canvasRenderer.SetMesh(_mesh);
             StartupTracker.NoteTerminal((System.Diagnostics.Stopwatch.GetTimestamp() - start) / (float)System.Diagnostics.Stopwatch.Frequency, frame: false);
         }
 
-        protected override void OnDestroy()
+        public override void OnDestroy()
         {
-            base.OnDestroy();
-            if (_mesh != null)
+            try
             {
-                Destroy(_mesh);
+                base.OnDestroy();
+                if (_mesh != null)
+                {
+                    Destroy(_mesh);
+                }
+            }
+            catch (System.Exception e)
+            {
+                ClassifiedPlugin.Logger.LogWarning("Hologram cleanup failed: " + e.Message);
             }
         }
 
@@ -876,13 +917,13 @@ namespace CLASSIFIED
             }
             for (int f = 0; f < faces; f++)
             {
-                _turned[f] = _rotation.MultiplyVector(m.Normals[f]);
+                _turned[f] = UMath.MultiplyVector(_rotation, m.Normals[f]);
                 _front[f] = _turned[f].z > -Grazing;
                 _facing[f] = Facing(_turned[f].z);
             }
 
             // The build line runs along x from one end to the other, with room for the soft edge.
-            float cut = Mathf.Lerp(m.MinX - 0.02f, m.MaxX + Soft, Reveal);
+            float cut = UMath.Lerp(m.MinX - 0.02f, m.MaxX + Soft, Reveal);
             DrawTable();
             DrawFaces(m, cut);
             DrawEdges(m, cut);
@@ -897,12 +938,12 @@ namespace CLASSIFIED
         /// <summary>How much a face turned <paramref name="z"/> toward the viewer shows: none edge-on or away, all once it is turned well toward.</summary>
         private static float Facing(float z)
         {
-            float k = Mathf.Clamp01((z + Grazing) / (2f * Grazing));
+            float k = UMath.Clamp01((z + Grazing) / (2f * Grazing));
             return k * k * (3f - 2f * k);
         }
 
         /// <summary>How built a point is: 0 past the build line, coming to 1 a little behind it.</summary>
-        private static float Built(float x, float cut) => Mathf.Clamp01((cut - x) / Soft);
+        private static float Built(float x, float cut) => UMath.Clamp01((cut - x) / Soft);
 
         /// <summary>The bright edge just behind the build line, while it moves.</summary>
         private float Leading(float x, float cut)
@@ -912,13 +953,13 @@ namespace CLASSIFIED
                 return 0f;
             }
             float d = cut - x;
-            return d < 0f || d > Soft ? 0f : Mathf.Sin(d / Soft * Mathf.PI);
+            return d < 0f || d > Soft ? 0f : UMath.Sin(d / Soft * Mathf.PI);
         }
 
         /// <summary>The faces turned to the viewer, faint, brighter where the light from above and in front falls.</summary>
         private void DrawFaces(WeaponModel m, float cut)
         {
-            var light = new Vector3(0.25f, 0.75f, 0.6f).normalized;
+            var light = UMath.Normalized(new Vector3 { x = 0.25f, y = 0.75f, z = 0.6f });
             for (int f = 0; f < m.Normals.Length; f++)
             {
                 if (!_front[f])
@@ -932,16 +973,16 @@ namespace CLASSIFIED
                 {
                     continue;
                 }
-                float lit = Mathf.Max(0f, Vector3.Dot(_turned[f], light));
+                float lit = UMath.Max(0f, UMath.Dot(_turned[f], light));
                 Color32 color = Tint(((10f + 34f * lit + 30f * ScanGlow(x, m)) * built + 40f * Leading(x, cut)) * _facing[f]);
                 if (color.a == 0)
                 {
                     continue;
                 }
                 int start = _positions.Count;
-                _positions.Add(_screen[a]);
-                _positions.Add(_screen[b]);
-                _positions.Add(_screen[c]);
+                _positions.Add(UMath.ToVector3(_screen[a]));
+                _positions.Add(UMath.ToVector3(_screen[b]));
+                _positions.Add(UMath.ToVector3(_screen[c]));
                 _colors.Add(color);
                 _colors.Add(color);
                 _colors.Add(color);
@@ -961,9 +1002,9 @@ namespace CLASSIFIED
         /// </summary>
         private void DrawEdges(WeaponModel m, float cut)
         {
-            float weight = Mathf.Clamp(Scale / 220f, 0.75f, 1.4f);
+            float weight = UMath.Clamp(Scale / 220f, 0.75f, 1.4f);
             // Drawn small, the creases crowd into a shimmer: fewer of them, fainter.
-            float creaseAlpha = Mathf.Lerp(70f, 120f, Mathf.Clamp01((Scale - 120f) / 160f));
+            float creaseAlpha = UMath.Lerp(70f, 120f, UMath.Clamp01((Scale - 120f) / 160f));
             for (int e = 0; e < m.EdgeA.Length; e++)
             {
                 int f0 = m.EdgeF0[e];
@@ -972,8 +1013,8 @@ namespace CLASSIFIED
                 float k1 = f1 >= 0 ? _facing[f1] : 0f;
                 // An outline where one side faces the viewer and the other away, as strongly as the
                 // two disagree; a crease as strongly as its nearer side faces the viewer.
-                float outlineK = f1 < 0 ? k0 : Mathf.Abs(k0 - k1);
-                float creaseK = m.Crease[e] ? Mathf.Max(k0, k1) : 0f;
+                float outlineK = f1 < 0 ? k0 : UMath.Abs(k0 - k1);
+                float creaseK = m.Crease[e] ? UMath.Max(k0, k1) : 0f;
                 if (outlineK < 0.02f && creaseK < 0.02f)
                 {
                     continue;
@@ -992,17 +1033,17 @@ namespace CLASSIFIED
                 // An edge across the build line is drawn up to it.
                 if (xa > cut)
                 {
-                    pa = Vector2.Lerp(pb, pa, (cut - xb) / (xa - xb));
+                    pa = UMath.Lerp(pb, pa, (cut - xb) / (xa - xb));
                     xa = cut;
                 }
                 else if (xb > cut)
                 {
-                    pb = Vector2.Lerp(pa, pb, (cut - xa) / (xb - xa));
+                    pb = UMath.Lerp(pa, pb, (cut - xa) / (xb - xa));
                     xb = cut;
                 }
                 float x = (xa + xb) * 0.5f;
                 float alpha = outline ? 235f * outlineK + creaseAlpha * creaseK * (1f - outlineK) : creaseAlpha * creaseK;
-                alpha = Mathf.Min(255f, (alpha + 120f * ScanGlow(x, m) * Mathf.Max(outlineK, creaseK)) * Built(x, cut) + 220f * Leading(x, cut));
+                alpha = UMath.Min(255f, (alpha + 120f * ScanGlow(x, m) * UMath.Max(outlineK, creaseK)) * Built(x, cut) + 220f * Leading(x, cut));
                 Line(pa, pb, (outline ? 1.6f : 1.1f) * weight, Tint(alpha));
             }
         }
@@ -1013,12 +1054,12 @@ namespace CLASSIFIED
             const int Ticks = 72;
             float y = TableHeight;
             float r = TableRadius;
-            float shown = Mathf.Clamp01(Reveal * 2f);
-            Vector2 last = Vector2.zero;
+            float shown = UMath.Clamp01(Reveal * 2f);
+            Vector2 last = UMath.Vector2Zero;
             for (int i = 0; i <= Ticks; i++)
             {
                 float angle = i * Mathf.PI * 2f / Ticks;
-                Vector2 s = Project(new Vector3(Mathf.Cos(angle) * r, y, Mathf.Sin(angle) * r), out _);
+                Vector2 s = Project(new Vector3 { x = UMath.Cos(angle) * r, y = y, z = UMath.Sin(angle) * r }, out _);
                 if (i > 0)
                 {
                     Line(last, s, 1.4f, Tint(70f * shown));
@@ -1027,8 +1068,8 @@ namespace CLASSIFIED
                 float spun = angle + TableTurn;
                 bool major = i % 6 == 0;
                 float inner = r - (major ? 0.1f : 0.05f) * r;
-                Line(Project(new Vector3(Mathf.Cos(spun) * inner, y, Mathf.Sin(spun) * inner), out _),
-                    Project(new Vector3(Mathf.Cos(spun) * r, y, Mathf.Sin(spun) * r), out _), major ? 1.6f : 1.1f, Tint((major ? 90f : 45f) * shown));
+                Line(Project(new Vector3 { x = UMath.Cos(spun) * inner, y = y, z = UMath.Sin(spun) * inner }, out _),
+                    Project(new Vector3 { x = UMath.Cos(spun) * r, y = y, z = UMath.Sin(spun) * r }, out _), major ? 1.6f : 1.1f, Tint((major ? 90f : 45f) * shown));
             }
             for (int i = 1; i <= Ticks; i++)
             {
@@ -1038,8 +1079,8 @@ namespace CLASSIFIED
                 }
                 float a0 = (i - 1) * Mathf.PI * 2f / Ticks;
                 float a1 = i * Mathf.PI * 2f / Ticks;
-                Vector2 s0 = Project(new Vector3(Mathf.Cos(a0) * r * 0.82f, y, Mathf.Sin(a0) * r * 0.82f), out _);
-                Vector2 s1 = Project(new Vector3(Mathf.Cos(a1) * r * 0.82f, y, Mathf.Sin(a1) * r * 0.82f), out _);
+                Vector2 s0 = Project(new Vector3 { x = UMath.Cos(a0) * r * 0.82f, y = y, z = UMath.Sin(a0) * r * 0.82f }, out _);
+                Vector2 s1 = Project(new Vector3 { x = UMath.Cos(a1) * r * 0.82f, y = y, z = UMath.Sin(a1) * r * 0.82f }, out _);
                 Line(s0, s1, 1.1f, Tint(34f * shown));
             }
         }
@@ -1050,29 +1091,29 @@ namespace CLASSIFIED
             {
                 return 0f;
             }
-            float at = Mathf.Lerp(m.MinX - 0.15f, m.MaxX + 0.15f, ScanAt);
-            float d = Mathf.Abs(x - at);
+            float at = UMath.Lerp(m.MinX - 0.15f, m.MaxX + 0.15f, ScanAt);
+            float d = UMath.Abs(x - at);
             return d > 0.16f ? 0f : 1f - d / 0.16f;
         }
 
-        private Color32 Tint(float alpha) => new Color32(Ink.r, Ink.g, Ink.b, (byte)Mathf.Clamp(alpha * Strength * (Ink.a / 255f), 0f, 255f));
+        private Color32 Tint(float alpha) => new Color32 { r = Ink.r, g = Ink.g, b = Ink.b, a = (byte)UMath.Clamp(alpha * Strength * (Ink.a / 255f), 0f, 255f) };
 
         /// <summary>A line as one quad across the soft profile.</summary>
         private void Line(Vector2 a, Vector2 b, float width, Color32 color)
         {
-            Vector2 d = b - a;
-            float length = d.magnitude;
+            Vector2 d = UMath.Sub(b, a);
+            float length = UMath.Magnitude(d);
             if (length < 0.01f || color.a == 0)
             {
                 return;
             }
             // Wide enough for the soft edges to fall outside the line's own width.
-            Vector2 side = new Vector2(-d.y, d.x) / length * (width * 0.5f + 1f);
+            Vector2 side = UMath.Mul(UMath.Div(new Vector2 { x = -d.y, y = d.x }, length), (width * 0.5f + 1f));
             int start = _positions.Count;
-            _positions.Add(a - side);
-            _positions.Add(a + side);
-            _positions.Add(b + side);
-            _positions.Add(b - side);
+            _positions.Add(UMath.ToVector3(UMath.Sub(a, side)));
+            _positions.Add(UMath.ToVector3(UMath.Add(a, side)));
+            _positions.Add(UMath.ToVector3(UMath.Add(b, side)));
+            _positions.Add(UMath.ToVector3(UMath.Sub(b, side)));
             _colors.Add(color);
             _colors.Add(color);
             _colors.Add(color);

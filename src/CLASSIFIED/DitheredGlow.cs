@@ -1,3 +1,4 @@
+using SPTushonka.Reflection.Il2Cpp;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -40,7 +41,7 @@ namespace CLASSIFIED
         /// <param name="keep">How many finished sizes to keep for reuse.</param>
         internal DitheredGlow(int keep)
         {
-            _keep = Mathf.Max(1, keep);
+            _keep = UMath.Max(1, keep);
         }
 
         /// <summary>The texture for the current request, or null while it is being made.</summary>
@@ -76,6 +77,9 @@ namespace CLASSIFIED
             int job = Interlocked.Increment(ref _wanted);
             var worker = new Thread(() =>
             {
+                // IL2CPP: Unity calls (Mathf, Color32, Vector3...) from a thread the runtime doesn't know abort the
+                // whole game (0x80000003 in GameAssembly). Attach for the length of the work.
+                using var il2cppThread = SPTushonka.Reflection.Il2Cpp.MainThread.AttachToIl2Cpp();
                 Color32[] pixels;
                 try
                 {
@@ -83,7 +87,7 @@ namespace CLASSIFIED
                 }
                 catch (Exception e)
                 {
-                    ClassifiedPlugin.Log.LogWarning("Dithered glow not made: " + e.Message);
+                    ClassifiedPlugin.Logger.LogWarning("Dithered glow not made: " + e.Message);
                     return;
                 }
                 lock (_lock)
@@ -149,12 +153,12 @@ namespace CLASSIFIED
                 key = _readyKey;
                 _ready = null;
             }
-            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+            var texture = (new Texture2D(width, height, TextureFormat.RGBA32, false)
             {
                 wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Point,
                 hideFlags = HideFlags.DontUnloadUnusedAsset
-            };
+            }).KeepLoaded();
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
             _made.Add(new KeyValuePair<string, Texture2D>(key, texture));
@@ -184,7 +188,7 @@ namespace CLASSIFIED
                     float d2 = dx * dx + dy2;
                     if (d2 >= 1f)
                     {
-                        pixels[row + x] = new Color32(255, 255, 255, 0);
+                        pixels[row + x] = new Color32 { r = 255, g = 255, b = 255, a = 0 };
                         continue;
                     }
                     float a = 1f - (float)Math.Sqrt(d2);
@@ -195,7 +199,7 @@ namespace CLASSIFIED
                     int n2 = (int)(state % (uint)(steps + 1));
                     float value = a * a * 255f + (n1 - n2);
                     int alpha = (int)(value + 0.5f);
-                    pixels[row + x] = new Color32(255, 255, 255, (byte)(alpha < 0 ? 0 : alpha > 255 ? 255 : alpha));
+                    pixels[row + x] = new Color32 { r = 255, g = 255, b = 255, a = (byte)(alpha < 0 ? 0 : alpha > 255 ? 255 : alpha) };
                 }
             }
             return pixels;

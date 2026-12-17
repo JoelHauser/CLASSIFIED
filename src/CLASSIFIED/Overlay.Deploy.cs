@@ -73,7 +73,7 @@ namespace CLASSIFIED
             o._deployTopRight = DeployHeader(raidSettings);
             o.StartLoading(null);
             DeployScene.Cover(screen, ClassifiedPlugin.LoadFps.Value);
-            ClassifiedPlugin.Log.LogInfo("Raid load: the terminal is showing it.");
+            ClassifiedPlugin.Logger.LogInfo("Raid load: the terminal is showing it.");
         }
 
         /// <summary>The final countdown showed, <paramref name="seconds"/> before the raid starts.</summary>
@@ -81,7 +81,7 @@ namespace CLASSIFIED
         {
             if (_instance != null && _instance._phase == Phase.Loading && _instance.Deploying && !_instance._previewing)
             {
-                _instance._countdownEnds = Time.unscaledTime + Mathf.Max(0f, seconds);
+                _instance._countdownEnds = Time.unscaledTime + UMath.Max(0f, seconds);
                 CanCancel = false;
             }
         }
@@ -107,7 +107,7 @@ namespace CLASSIFIED
             {
                 return;
             }
-            ClassifiedPlugin.Log.LogInfo($"Terminal stepping aside: {why}.");
+            ClassifiedPlugin.Logger.LogInfo($"Terminal stepping aside: {why}.");
             StartupTracker.AbortRun(why);
             o.Hide();
         }
@@ -121,14 +121,14 @@ namespace CLASSIFIED
             {
                 return;
             }
-            ClassifiedPlugin.Log.LogInfo("Raid load: Esc pressed, asking the game to cancel.");
+            ClassifiedPlugin.Logger.LogInfo("Raid load: Esc pressed, asking the game to cancel.");
             try
             {
-                o._deployScreen.AbortMatching();
+                _ = o._deployScreen.TryAbortMatching();
             }
             catch (System.Exception e)
             {
-                ClassifiedPlugin.Log.LogWarning("Raid load: the game would not cancel: " + e.Message);
+                ClassifiedPlugin.Logger.LogWarning("Raid load: the game would not cancel: " + e.Message);
             }
         }
 
@@ -150,7 +150,7 @@ namespace CLASSIFIED
             }
             catch (System.Exception e)
             {
-                ClassifiedPlugin.Log.LogDebug("Raid load: no destination: " + e.Message);
+                ClassifiedPlugin.Logger.LogDebug("Raid load: no destination: " + e.Message);
             }
             return (where ?? "--") + "|" + (scav ? "SCAV" : "PMC");
         }
@@ -204,7 +204,7 @@ namespace CLASSIFIED
         {
             if (current == (int)StepId.DeployCountdown)
             {
-                float left = Mathf.Max(0f, StartupTracker.ExpectedSeconds(current) - StartupTracker.StepElapsed);
+                float left = UMath.Max(0f, StartupTracker.ExpectedSeconds(current) - StartupTracker.StepElapsed);
                 return Words("Ч-", "T-") + $"<mspace=0.62em>{left:0.0}</mspace>" + Words("с", "s");
             }
             return $"<mspace=0.62em>{tenths / 10f:0.0}</mspace>" + Words("с", "s");
@@ -252,7 +252,7 @@ namespace CLASSIFIED
             }
             if (_countdownEnds >= 0f && realTime > _countdownEnds + RaidStartGrace)
             {
-                ClassifiedPlugin.Log.LogWarning("Raid load: the countdown ended but the raid never said it started; stepping aside.");
+                ClassifiedPlugin.Logger.LogWarning("Raid load: the countdown ended but the raid never said it started; stepping aside.");
                 Grant(realTime);
             }
         }

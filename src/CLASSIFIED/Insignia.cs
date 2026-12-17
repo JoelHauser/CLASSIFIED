@@ -1,3 +1,4 @@
+using SPTushonka.Reflection.Il2Cpp;
 using System;
 using System.IO;
 using UnityEngine;
@@ -72,7 +73,7 @@ namespace CLASSIFIED
                 {
                     if (stream == null)
                     {
-                        ClassifiedPlugin.Log.LogWarning("Insignia: " + resource + " is missing from the DLL.");
+                        ClassifiedPlugin.Logger.LogWarning("Insignia: " + resource + " is missing from the DLL.");
                         return null;
                     }
                     var bytes = new byte[stream.Length];
@@ -86,11 +87,11 @@ namespace CLASSIFIED
                         }
                         read += n;
                     }
-                    var texture = new Texture2D(2, 2, TextureFormat.RGBA32, true);
+                    var texture = (new Texture2D(2, 2, TextureFormat.RGBA32, true)).KeepLoaded();
                     if (!ImageConversion.LoadImage(texture, bytes, true))
                     {
                         UnityEngine.Object.Destroy(texture);
-                        ClassifiedPlugin.Log.LogWarning("Insignia: could not decode " + resource + ".");
+                        ClassifiedPlugin.Logger.LogWarning("Insignia: could not decode " + resource + ".");
                         return null;
                     }
                     texture.wrapMode = TextureWrapMode.Clamp;
@@ -105,7 +106,7 @@ namespace CLASSIFIED
             }
             catch (Exception e)
             {
-                ClassifiedPlugin.Log.LogWarning("Insignia: could not load " + resource + ": " + e.Message);
+                ClassifiedPlugin.Logger.LogWarning("Insignia: could not load " + resource + ": " + e.Message);
                 return null;
             }
             return Atlases[slot];
@@ -147,20 +148,20 @@ namespace CLASSIFIED
 
         internal static InsigniaView Create(string name, Transform parent)
         {
-            var go = new GameObject(name, typeof(RectTransform));
+            var go = Il2CppCompat.NewRect(name);
             go.transform.SetParent(parent, false);
-            var root = (RectTransform)go.transform;
-            root.anchorMin = root.anchorMax = root.pivot = new Vector2(0.5f, 0.5f);
-            root.sizeDelta = Vector2.zero;
+            var root = go.transform.Cast<RectTransform>();
+            root.anchorMin = root.anchorMax = root.pivot = new Vector2 { x = 0.5f, y = 0.5f };
+            root.sizeDelta = UMath.Vector2Zero;
             var view = new InsigniaView(root);
             for (int i = 0; i < Insignia.MaxPieces; i++)
             {
-                var piece = new GameObject("Piece" + i, typeof(RectTransform));
+                var piece = Il2CppCompat.NewRect("Piece" + i);
                 piece.transform.SetParent(root, false);
                 RawImage image = piece.AddComponent<RawImage>();
                 image.raycastTarget = false;
                 RectTransform rect = image.rectTransform;
-                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2 { x = 0.5f, y = 0.5f };
                 image.gameObject.SetActive(false);
                 view._images[i] = image;
             }
@@ -186,22 +187,22 @@ namespace CLASSIFIED
                 Insignia.Piece piece = pieces[i];
                 image.texture = atlas;
                 image.uvRect = piece.Uv;
-                image.color = color;
+                image.color = UMath.ToColor(color);
                 RectTransform rect = image.rectTransform;
-                rect.sizeDelta = piece.Size * r;
-                _home[i] = piece.Centre * r;
+                rect.sizeDelta = UMath.Mul(piece.Size, r);
+                _home[i] = UMath.Mul(piece.Centre, r);
                 _direction[i] = piece.Direction;
                 rect.anchoredPosition = _home[i];
                 image.canvasRenderer.SetAlpha(1f);
             }
             // The rect covers the logo, so a mask finds it where it is drawn.
-            Root.sizeDelta = new Vector2(2f * r, 2f * r);
+            Root.sizeDelta = new Vector2 { x = 2f * r, y = 2f * r };
         }
 
         /// <summary>Piece <paramref name="i"/>, <paramref name="away"/> canvas units out along its way in, at <paramref name="alpha"/>.</summary>
         internal void Place(int i, float away, float alpha)
         {
-            _images[i].rectTransform.anchoredPosition = _home[i] + _direction[i] * away;
+            _images[i].rectTransform.anchoredPosition = UMath.Add(_home[i], UMath.Mul(_direction[i], away));
             _images[i].canvasRenderer.SetAlpha(alpha);
         }
 

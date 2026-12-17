@@ -72,10 +72,10 @@ namespace CLASSIFIED
             "Fetching game settings",
             "Loading profiles",
             "Selecting profile",
-            "Loading handbook",
-            "Loading weapon builds",
+            "Loading menu data",
+            "Applying menu data",
             "Loading voice",
-            "Loading weather and maps",
+            "Loading menu scene",
             "Opening main menu",
 
             "Preparing the raid",
@@ -456,6 +456,49 @@ namespace CLASSIFIED
         /// The deploy screen's status changed. Statuses it does not know are kept as the running
         /// step's detail, so anything the game (or a mod) adds still shows.
         /// </summary>
+        /// <summary>
+        /// SPT 5 (EFT 1.3.5): the raid load reports an EMatchingStage, not a status string. Each
+        /// stage maps onto the steps the 4.1 strings did; stages with no step become a detail.
+        /// </summary>
+        private static readonly Dictionary<EFT.UI.Matchmaker.EMatchingStage, StepId> DeployStages = new Dictionary<EFT.UI.Matchmaker.EMatchingStage, StepId>
+        {
+            { EFT.UI.Matchmaker.EMatchingStage.GameWorldCreating, StepId.DeployPrepare },
+            { EFT.UI.Matchmaker.EMatchingStage.GamePreparing, StepId.DeployPrepare },
+            { EFT.UI.Matchmaker.EMatchingStage.BundlesLoading, StepId.DeployBundles },
+            { EFT.UI.Matchmaker.EMatchingStage.PoolsCreating, StepId.DeployBundles },
+            { EFT.UI.Matchmaker.EMatchingStage.MapLoading, StepId.DeployMap },
+            { EFT.UI.Matchmaker.EMatchingStage.DataCaching, StepId.DeployCache },
+            { EFT.UI.Matchmaker.EMatchingStage.PlayersSearching, StepId.DeployMatch },
+            { EFT.UI.Matchmaker.EMatchingStage.ServerSearching, StepId.DeployMatch },
+            { EFT.UI.Matchmaker.EMatchingStage.ServerStartAwaiting, StepId.DeployMatch },
+            { EFT.UI.Matchmaker.EMatchingStage.ServerConnecting, StepId.DeployMatch },
+            { EFT.UI.Matchmaker.EMatchingStage.ServerResponseAwaiting, StepId.DeployMatch },
+            { EFT.UI.Matchmaker.EMatchingStage.LootBundlesLoading, StepId.DeployObjects },
+            { EFT.UI.Matchmaker.EMatchingStage.LootPoolsCreating, StepId.DeployObjects },
+            { EFT.UI.Matchmaker.EMatchingStage.SessionStartAwaiting, StepId.DeployStart },
+            { EFT.UI.Matchmaker.EMatchingStage.LocalGameStarting, StepId.DeployStart },
+        };
+
+        internal static void DeployStage(EFT.UI.Matchmaker.EMatchingStage stage, float? progress)
+        {
+            if (!Active || Preview || Kind != RunKind.Deploy || stage == EFT.UI.Matchmaker.EMatchingStage.None)
+            {
+                return;
+            }
+            if (DeployStages.TryGetValue(stage, out StepId id))
+            {
+                Advance((int)id);
+                if (progress.HasValue && (int)id == Current)
+                {
+                    Details[Current] = $"{Math.Round(progress.Value * 100f):0}%";
+                }
+            }
+            else
+            {
+                Details[Math.Max(Current, FirstStep)] = stage.ToString();
+            }
+        }
+
         internal static void DeployStatus(string status, float? progress)
         {
             if (!Active || Preview || Kind != RunKind.Deploy || string.IsNullOrEmpty(status))
@@ -472,7 +515,7 @@ namespace CLASSIFIED
             }
             else
             {
-                ClassifiedPlugin.Log.LogInfo($"Raid load: status '{status}' is not one of the known steps; shown as a detail.");
+                ClassifiedPlugin.Logger.LogInfo($"Raid load: status '{status}' is not one of the known steps; shown as a detail.");
                 Details[Math.Max(Current, FirstStep)] = status;
             }
         }
@@ -635,7 +678,7 @@ namespace CLASSIFIED
             }
             if (!Preview)
             {
-                ClassifiedPlugin.Log.LogInfo($"Loading stopped after {Elapsed:0.00}s at '{Label(Math.Max(Current, FirstStep))}': {why}.");
+                ClassifiedPlugin.Logger.LogInfo($"Loading stopped after {Elapsed:0.00}s at '{Label(Math.Max(Current, FirstStep))}': {why}.");
                 Archive.Save();
             }
             Active = false;
@@ -667,8 +710,8 @@ namespace CLASSIFIED
             Active = false;
 
             float total = now - _runStart;
-            ClassifiedPlugin.Log.LogInfo($"Loading took {total:0.00}s from '{Label(FirstStep)}', reached '{Label(Math.Max(Current, 0))}'.");
-            ClassifiedPlugin.Log.LogInfo(
+            ClassifiedPlugin.Logger.LogInfo($"Loading took {total:0.00}s from '{Label(FirstStep)}', reached '{Label(Math.Max(Current, 0))}'.");
+            ClassifiedPlugin.Logger.LogInfo(
                 $"Terminal: {_runTerminal * 1000f:0} ms of its own work over {_runFrames} frames ({(_runFrames > 0 ? _runTerminal * 1000f / _runFrames : 0f):0.00} ms/frame).");
 
             // Only a run that reached its end is a fair yardstick for the next one.
@@ -775,7 +818,7 @@ namespace CLASSIFIED
             {
                 return;
             }
-            ClassifiedPlugin.Log.LogInfo(
+            ClassifiedPlugin.Logger.LogInfo(
                 $"{Label(Current)}: {Took[Current]:0.00}s ({_stepFrames} frames, {_stepLongFrames} over {LongFrame * 1000f:0} ms, worst {_stepWorstFrame * 1000f:0} ms, "
                 + $"terminal {(_stepFrames > 0 ? _stepTerminal * 1000f / _stepFrames : 0f):0.00} ms/frame)");
         }
@@ -843,7 +886,7 @@ namespace CLASSIFIED
             }
             catch (Exception e)
             {
-                ClassifiedPlugin.Log.LogWarning($"Could not read {TimingsPath}: {e.Message}");
+                ClassifiedPlugin.Logger.LogWarning($"Could not read {TimingsPath}: {e.Message}");
             }
         }
 
@@ -879,7 +922,7 @@ namespace CLASSIFIED
             }
             catch (Exception e)
             {
-                ClassifiedPlugin.Log.LogWarning($"Could not write {TimingsPath}: {e.Message}");
+                ClassifiedPlugin.Logger.LogWarning($"Could not write {TimingsPath}: {e.Message}");
             }
         }
     }

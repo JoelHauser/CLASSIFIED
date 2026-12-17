@@ -146,7 +146,7 @@ namespace CLASSIFIED
             }
             catch (Exception e)
             {
-                ClassifiedPlugin.Log.LogWarning($"Could not save {FilePath}: {e.Message}");
+                ClassifiedPlugin.Logger.LogWarning($"Could not save {FilePath}: {e.Message}");
             }
         }
 
@@ -185,7 +185,7 @@ namespace CLASSIFIED
             }
             catch (Exception e)
             {
-                ClassifiedPlugin.Log.LogWarning($"Could not read {FilePath}: {e.Message}");
+                ClassifiedPlugin.Logger.LogWarning($"Could not read {FilePath}: {e.Message}");
             }
         }
 
