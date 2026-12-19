@@ -5,8 +5,7 @@ BepInEx client plugin for SPT 4.1.x: a BEAR or USEC faction terminal over the ga
 ## SPT 5.0 port (branch spt-5.0, worktree H:\SPTMods\_spt5\CLASSIFIED)
 
 State 2026-12-16: 2.0.0, installed in H:\SPT5.X, loads without errors on BepInEx be.86 / Il2CppInterop 1.6.25 / SPTushonka 40f94a9 (EFT
-1.3.5, IL2CPP). Committed locally, not pushed; no 5.0 release yet (Joel isn't ready). The zip in dist/ or releases/ predates this: rebuild it
-before any release. Fixes asked for on 5.0 stay on this branch: don't edit the 4.1 source for them without asking Joel.
+1.3.5, IL2CPP). RELEASED on GitHub 2026-12-19 as v2.0.0 ("(SPT 5.0)", not marked Latest: the 4.1 release stays Latest), branch spt-5.0 pushed; installed in H:\SPT5.X = the release zip. Fixes asked for on 5.0 stay on this branch: don't edit the 4.1 source for them without asking Joel.
 
 - **Every patch goes through SPT's `ModulePatch`** (`ClassifiedPatch.cs`): SPT will disable 5.0 client mods that patch with `[HarmonyPatch]`, `PatchAll` or
   `harmony.Patch` (analyzer SPT0014; not enforced as of 2026-12-16). One small class per target, next to the method it forwards to.
