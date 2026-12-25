@@ -58,6 +58,36 @@ namespace CLASSIFIED
             }
         }
 
+        private static Texture2D _soft;
+        private static Texture2D _shaft;
+
+        /// <summary>A soft spot with a full middle and no visible edge, for halos and sparks (Lights).</summary>
+        internal static Texture2D Soft => _soft ?? (_soft = Spot(0f));
+
+        /// <summary>
+        /// The same with grain in it, for light spread wide and faint: that crosses so few steps
+        /// of an 8-bit screen that without the grain the steps show as bands.
+        /// </summary>
+        internal static Texture2D Shaft => _shaft ?? (_shaft = Spot(0.11f));
+
+        private static Texture2D Spot(float grain)
+        {
+            var random = new System.Random(5);
+            return Make(256, 256, TextureWrapMode.Clamp, FilterMode.Bilinear, (x, y) =>
+            {
+                float dx = (x - 127.5f) / 127f;
+                float dy = (y - 127.5f) / 127f;
+                float d = UMath.Sqrt(dx * dx + dy * dy);
+                if (d >= 1f)
+                {
+                    return 0f;
+                }
+                float a = 1f - d * d * (3f - 2f * d);
+                a *= 0.4f + 0.6f * a;
+                return a + grain * UMath.Min(1f, a * 8f) * ((float)random.NextDouble() + (float)random.NextDouble() - 1f);
+            });
+        }
+
         /// <summary>One dark line in every three pixels.</summary>
         internal static Texture2D Scanlines => _scanlines ?? (_scanlines = Make(1, 3, TextureWrapMode.Repeat, FilterMode.Point, (x, y) =>
             y == 0 ? 1f : 0f));

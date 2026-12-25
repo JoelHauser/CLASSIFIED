@@ -1055,6 +1055,10 @@ namespace CLASSIFIED
             float y = TableHeight;
             float r = TableRadius;
             float shown = UMath.Clamp01(Reveal * 2f);
+            if (Overlay.Lit)
+            {
+                DrawProjector(shown);
+            }
             Vector2 last = UMath.Vector2Zero;
             for (int i = 0; i <= Ticks; i++)
             {
@@ -1082,6 +1086,48 @@ namespace CLASSIFIED
                 Vector2 s0 = Project(new Vector3 { x = UMath.Cos(a0) * r * 0.82f, y = y, z = UMath.Sin(a0) * r * 0.82f }, out _);
                 Vector2 s1 = Project(new Vector3 { x = UMath.Cos(a1) * r * 0.82f, y = y, z = UMath.Sin(a1) * r * 0.82f }, out _);
                 Line(s0, s1, 1.1f, Tint(34f * shown));
+            }
+        }
+
+        /// <summary>The light the item hangs in: a pool on the table, and a beam rising from its edge and thinning out.</summary>
+        private void DrawProjector(float shown)
+        {
+            const int Sides = 40;
+            float y = TableHeight;
+            float r = TableRadius * 0.98f;
+            float flicker = 1f + 0.06f * UMath.Sin(TableTurn * 90f);
+            Color32 none = Tint(0f);
+            Color32 pool = Tint(46f * shown * flicker);
+            Color32 rim = Tint(15f * shown * flicker);
+            int centre = _positions.Count;
+            _positions.Add(UMath.ToVector3(Project(new Vector3 { x = 0f, y = y, z = 0f }, out _)));
+            _colors.Add(pool);
+            _uvs.Add(Solid);
+            for (int i = 0; i <= Sides; i++)
+            {
+                float a = i * Mathf.PI * 2f / Sides;
+                float x = UMath.Cos(a);
+                float z = UMath.Sin(a);
+                _positions.Add(UMath.ToVector3(Project(new Vector3 { x = x * r, y = y, z = z * r }, out _)));
+                _positions.Add(UMath.ToVector3(Project(new Vector3 { x = x * r * 1.12f, y = y + 0.95f, z = z * r * 1.12f }, out _)));
+                _colors.Add(rim);
+                _colors.Add(none);
+                _uvs.Add(Solid);
+                _uvs.Add(Solid);
+                if (i == 0)
+                {
+                    continue;
+                }
+                int v = centre + 1 + i * 2;
+                _indices.Add(centre);
+                _indices.Add(v - 2);
+                _indices.Add(v);
+                _indices.Add(v - 2);
+                _indices.Add(v - 1);
+                _indices.Add(v + 1);
+                _indices.Add(v - 2);
+                _indices.Add(v + 1);
+                _indices.Add(v);
             }
         }
 

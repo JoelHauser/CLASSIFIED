@@ -215,6 +215,90 @@ namespace CLASSIFIED
             }
         }
 
+        // ---- the launch, and the way back from a raid -------------------------------------------
+
+        private static readonly List<Camera> CamerasOff = new List<Camera>(2);
+        private static EnvironmentUIRoot _checkedRoot;
+        private static bool _menuCovered;
+
+        /// <summary>
+        /// Every frame of any other load once the terminal's intro is over: the game's profile
+        /// loading screen keeps the main menu's 3D background on, camera and all, under the
+        /// terminal. Its cameras stop drawing, and so do that screen and the menu bar. Only the
+        /// camera components go off: the game switches their objects on and off itself, and
+        /// swaps the background as it loads, so this looks again every few frames.
+        /// </summary>
+        internal static void CoveredMenu(ProfileLoadingScreen screen)
+        {
+            if (_menuCovered && Time.frameCount % 10 != 0)
+            {
+                return;
+            }
+            _menuCovered = true;
+            try
+            {
+                HideCanvas(screen != null ? screen.gameObject : null);
+                PreloaderUI preloader = MonoBehaviourSingleton<PreloaderUI>.Instantiated ? MonoBehaviourSingleton<PreloaderUI>.Instance : null;
+                if (preloader != null)
+                {
+                    HideCanvas(preloader.MenuTaskBar != null ? preloader.MenuTaskBar.gameObject : null);
+                    HideCanvas(preloader._bottomPanelBackground);
+                }
+                if (!MonoBehaviourSingleton<EnvironmentUI>.Instantiated)
+                {
+                    return;
+                }
+                for (int i = 0; i < CamerasOff.Count; i++)
+                {
+                    if (CamerasOff[i] != null && CamerasOff[i].enabled)
+                    {
+                        CamerasOff[i].enabled = false;
+                    }
+                }
+                EnvironmentUI environment = MonoBehaviourSingleton<EnvironmentUI>.Instance;
+                EnvironmentUIRoot root = CurrentEnvironment(environment);
+                if (root == null || root == _checkedRoot)
+                {
+                    return;
+                }
+                _checkedRoot = root;
+                foreach (Camera camera in environment.GetComponentsInChildren<Camera>(true))
+                {
+                    // One that draws to a texture is not on the screen, and something may want its picture.
+                    if (camera.enabled && camera.targetTexture == null)
+                    {
+                        camera.enabled = false;
+                        CamerasOff.Add(camera);
+                    }
+                }
+                ClassifiedPlugin.Logger.LogInfo($"The menu background under the terminal is no longer drawn ({CamerasOff.Count} cameras off).");
+            }
+            catch (Exception e)
+            {
+                ClassifiedPlugin.Logger.LogWarning("Could not switch off what is under the terminal: " + e.Message);
+            }
+        }
+
+        /// <summary>The load is over: the menu draws again, under the terminal's closing line, so it is warm by the time it shows.</summary>
+        internal static void UncoverMenu()
+        {
+            if (!_menuCovered)
+            {
+                return;
+            }
+            _menuCovered = false;
+            _checkedRoot = null;
+            ShowCanvases();
+            for (int i = 0; i < CamerasOff.Count; i++)
+            {
+                if (CamerasOff[i] != null)
+                {
+                    CamerasOff[i].enabled = true;
+                }
+            }
+            CamerasOff.Clear();
+        }
+
         /// <summary>The menu's 3D background and its camera go off.</summary>
         private static void SceneOff()
         {

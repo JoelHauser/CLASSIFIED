@@ -414,6 +414,11 @@ namespace CLASSIFIED
             Show(_wordmarkGhost, art);
             Show(_wordmarkSplit, art);
 
+            Show(_motes, art);
+            Show(_shafts, art);
+            Show(_wordLight, art);
+            Show(_ringLight, frame);
+            Show(_burstLight, frame);
             Show(_ringTrack, frame);
             Show(_ringProgress, frame);
             Show(_recLabel, frame);

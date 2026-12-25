@@ -52,9 +52,29 @@ While this terminal covers a raid load (`DeployScene.Cover` from `BeginDeploy`, 
 - The 5.0 launch has its own twelve steps, from the order in a real 1.3.5 log. After a raid the tasks and traders are fetched before the voice, on a launch after it (`Patches.MenuData`).
 - `AbstractGame.SetMatchmakerStatus` has an empty body shared with other methods: never patch it. 5.0 therefore shows no loot percentage.
 
+## Nothing drawn under the terminal (2026-12-25, not run in game yet)
+
+- Raid loads: `DeployScene.Covered` (above). Launch, return from a raid and the preview: `DeployScene.CoveredMenu`, from `Tick` once the intro is over. The game's profile loading screen keeps the menu's 3D background and camera on; the camera *components* go off (the game toggles their objects itself), plus that screen's canvas and the menu bar. `UncoverMenu` in `Grant` and `Hide`: back before the closing line, so the menu is warm when it shows.
+- The raid's own camera is left alone on purpose: the game keeps it off until the countdown, and those seconds compile shaders under the terminal instead of at spawn.
+- With both mods installed, ACCESS GRANTED asks CLASSIFIED whose launch it is (`ShowThisLaunch`, and once more on the terminal's first frame). Before this it played in full under CLASSIFIED's on every CLASSIFIED launch.
+
+## The P90 (2026-12-25)
+
+- Its magazine lies on top, so builds with no optic came out upside down (3, 9, 12-15). `MAGAZINE_ON_TOP` in make_weapons.py; only those six models changed. Side views of any models: `H:\SPTMods\_terminalpreview\models.py`.
+
+## Light effects (2026-12-25, not run in game yet)
+
+- `Lights.cs`: one mesh of soft quads per graphic, fixed arrays, no garbage. `Overlay.Light.cs`: what it draws (dust, shafts, ring and bar glow, logo shine, grant burst, notice edge); the parts that differ between the two mods are at the end of the file, the rest is the same in both. Keep them in step.
+- One setting, `Light Effects` (Style, on by default). Off draws exactly what was drawn before: checked pixel for pixel in the 4.1 preview.
+- Anything wide and faint must use `Art.Shaft` (grain baked in) or it bands. A light that starts on the ring must start from alpha 0 or it leaves a seam.
+- The grant burst holds the ending 0.45 s so it is seen (launch only; the raid screen holds nothing back).
+- `DrawProjector` in Hologram.cs is the pool and beam under the kit.
+- 5.0: filled in C# arrays and copied into IL2CPP arrays with `AsSpan` in `UpdateGeometry`; no `OnPopulateMesh`.
+
 ## Status
 
-- **Leaving off (2026-12-25):** the step times and raid messages above are committed on `spt-5.0` and installed in `H:\5PT`, not run in game, not released. The version is still 2.0.0, so **the log cannot tell this build from the release**: look for "Placing your operator" in a raid load. Bump it before releasing.
+- **2.1.0 (2026-12-25):** pre-release on GitHub (tag v2.1.0 on `spt-5.0`) and installed in `H:\5PT`. It holds the step times and raid messages, the light effects, nothing drawn under the terminal and the P90 fix. The light effects ran in `H:\5PT` (launch and preview); the rest has not run in game. Once it has, take off the pre-release mark (never Latest: that stays with 4.1).
+- The log now names the version, so `2.1.0` in it is this build.
 - Checked: builds; the tracker and the briefing offline with a fake clock and copies of real timings files; the analyzer and jitcheck are clean.
 - To check in game (F12 > Raid Loading > Show While Loading Raids on; with both sister mods installed they take turns by launch): the twelve launch steps come in order, no long stall on "Connecting to server"; after a raid, "Loading tasks and traders"; the four new raid steps come in order; the second raid on a map runs an even bar; the orders fits the raid; the weather line shows before the countdown; the old times carried over.
 
