@@ -56,7 +56,7 @@ While this terminal covers a raid load (`DeployScene.Cover` from `BeginDeploy`, 
 
 ## Status
 
-- **1.5.0 (2026-12-25):** pre-release on GitHub (tag v1.5.0 on `main`) and installed in `H:\SPT4.1.X`. It holds the step times and raid messages, the light effects, nothing drawn under the terminal and the P90 fix. The light effects ran in `H:\5PT` (launch and preview); the rest has not run in game. Once it has, take off the pre-release mark and make it Latest.
+- **1.5.0 (2026-12-25):** full release on GitHub, Latest (tag v1.5.0 on `main`) and installed in `H:\SPT4.1.X`. It holds the step times and raid messages, the light effects, nothing drawn under the terminal and the P90 fix. Joel confirmed it in game the same day.
 - The log now names the version, so `1.5.0` in it is this build.
 - Checked: builds; the tracker and the briefing offline with a fake clock and copies of real timings files.
 - To check in game (F12 > Raid Loading > Show While Loading Raids on; with both sister mods installed they take turns by launch): the four new raid steps come in order; the second raid on a map runs an even bar; the orders fits the raid; the weather line shows before the countdown; the old times carried over.
