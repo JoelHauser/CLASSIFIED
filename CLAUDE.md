@@ -35,9 +35,29 @@ While this terminal covers a raid load (`DeployScene.Cover` from `BeginDeploy`, 
 - "Starting the raid" is split by calls the game makes in order: `ClientMetricsEvents.SetPlayerSpawnEvent` (operator), `PlayerCameraController.Create` (loot), `ClientMetricsEvents.SetGamePooled` (hostiles), `InGameMemoryManagement.RunHeapPreAllocation` (final checks). `ReachDeploy` ignores them before the map step; a missing one is only a skipped step.
 - `RaidBrief.cs`: map, time of day, season, tasks on that map, weather. Rules: with **Show Map Name off nothing may name the map or a task**; made-up lines never contradict the raid (`Lore.PickSpot`); no server requests. The game first sets **random test weather**, the real one only after final checks, hence the step guard in `NoteWeather`.
 
+## Nothing drawn under the terminal (2026-12-25, not run in game yet)
+
+- Raid loads: `DeployScene.Covered` (above). Launch, return from a raid and the preview: `DeployScene.CoveredMenu`, from `Tick` once the intro is over. The game's profile loading screen keeps the menu's 3D background and camera on; the camera *components* go off (the game toggles their objects itself), plus that screen's canvas and the menu bar. `UncoverMenu` in `Grant` and `Hide`: back before the closing line, so the menu is warm when it shows.
+- The raid's own camera is left alone on purpose: the game keeps it off until the countdown, and those seconds compile shaders under the terminal instead of at spawn.
+- With both mods installed, ACCESS GRANTED asks CLASSIFIED whose launch it is (`ShowThisLaunch`, and once more on the terminal's first frame). Before this it played in full under CLASSIFIED's on every CLASSIFIED launch.
+
+## The P90 (2026-12-25)
+
+- Its magazine lies on top, so builds with no optic came out upside down (3, 9, 12-15). `MAGAZINE_ON_TOP` in make_weapons.py; only those six models changed. Side views of any models: `H:\SPTMods\_terminalpreview\models.py`.
+
+## Light effects (2026-12-25, not run in game yet)
+
+- `Lights.cs`: one mesh of soft quads per graphic, fixed arrays, no garbage. `Overlay.Light.cs`: what it draws (dust, shafts, ring and bar glow, logo shine, grant burst, notice edge); the parts that differ between the two mods are at the end of the file, the rest is the same in both. Keep them in step.
+- One setting, `Light Effects` (Style, on by default). Off draws exactly what was drawn before: checked pixel for pixel in the 4.1 preview.
+- Anything wide and faint must use `Art.Shaft` (grain baked in) or it bands. A light that starts on the ring must start from alpha 0 or it leaves a seam.
+- The grant burst holds the ending 0.45 s so it is seen (launch only; the raid screen holds nothing back).
+- `DrawProjector` in Hologram.cs is the pool and beam under the kit.
+- See it without the game: `H:\SPTMods\_terminalpreview` compiles this source against a small Unity stand-in and writes PNGs (arguments at the top of shim/Program.cs; `fx=0` = effects off). Its font is a stand-in for Bender.
+
 ## Status
 
-- **Leaving off (2026-12-25):** the step times and raid messages above are committed on `main` and installed in `H:\SPT4.1.X`, not run in game, not released. The version is still 1.4.0, so **the log cannot tell this build from the release**: look for "Placing your operator" in a raid load. Bump it before releasing.
+- **1.5.0 (2026-12-25):** pre-release on GitHub (tag v1.5.0 on `main`) and installed in `H:\SPT4.1.X`. It holds the step times and raid messages, the light effects, nothing drawn under the terminal and the P90 fix. The light effects ran in `H:\5PT` (launch and preview); the rest has not run in game. Once it has, take off the pre-release mark and make it Latest.
+- The log now names the version, so `1.5.0` in it is this build.
 - Checked: builds; the tracker and the briefing offline with a fake clock and copies of real timings files.
 - To check in game (F12 > Raid Loading > Show While Loading Raids on; with both sister mods installed they take turns by launch): the four new raid steps come in order; the second raid on a map runs an even bar; the orders fits the raid; the weather line shows before the countdown; the old times carried over.
 

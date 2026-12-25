@@ -29,7 +29,7 @@ Both mods can be installed together. By default they take turns, one launch each
 
 - **Faction:** Profile, BEAR or USEC.
 - **BEAR Language:** Russian, or English to read everything BEAR says in English.
-- **Unit**, **Glitches**.
+- **Unit**, **Glitches**, **Light Effects** (glows, embers and the projector beam; off for a flat screen).
 
 With **Advanced settings** ticked:
 

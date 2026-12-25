@@ -61,7 +61,7 @@ namespace CLASSIFIED
         public const string PluginName = "CLASSIFIED";
 
         /// <summary>Must match the csproj's Version. Two places, and they have to agree.</summary>
-        public const string PluginVersion = "1.4.0";
+        public const string PluginVersion = "1.5.0";
 
         private const string AccessGrantedGuid = "com.mybutthasarash.accessgranted";
 
@@ -73,6 +73,7 @@ namespace CLASSIFIED
         internal static ConfigEntry<AccessGrantedMode> WithAccessGranted;
         internal static ConfigEntry<ThemeChoice> Theme;
         internal static ConfigEntry<GlitchLevel> Glitches;
+        internal static ConfigEntry<bool> LightEffects;
         internal static ConfigEntry<LayoutKind> Layout;
         internal static ConfigEntry<BackdropKind> Backdrop;
         internal static ConfigEntry<FrameKind> Frame;
@@ -269,6 +270,8 @@ namespace CLASSIFIED
                 "The unit the terminal belongs to, with its own colours, drawing and orders. Random picks one of your faction's each launch, never one shown in the last few launches.");
             Glitches = Config.Bind("Style", "Glitches", GlitchLevel.Subtle,
                 "How often the terminal glitches: tears, colour splits, garbled text. Off for none.");
+            LightEffects = Config.Bind("Style", "Light Effects", true,
+                "Glowing progress, drifting embers and dust, a shine on the insignia, a projector beam under the kit, and a burst of light when access is granted. Off for a flat screen.");
             // The parts each unit picks for itself, and the preview and showreel: under Advanced in F12.
             Layout = Config.Bind("Style", "Layout", LayoutKind.Random, Advanced(
                 "How the insignia and the readout are arranged. Random picks a different one each launch; pick one to use it every launch."));

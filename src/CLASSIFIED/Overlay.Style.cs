@@ -198,6 +198,7 @@ namespace CLASSIFIED
             _content.anchoredPosition = Vector2.zero;
             _content.localScale = Vector3.one;
             _flash.gameObject.SetActive(false);
+            ResetLight();
         }
 
         /// <summary>
