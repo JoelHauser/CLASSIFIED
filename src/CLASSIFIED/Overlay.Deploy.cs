@@ -188,6 +188,7 @@ namespace CLASSIFIED
             _variant.TopRight = bear && BearRussian
                 ? $"ВЫХОД  //  РАЙОН {header[0]}  //  {(header[1] == "SCAV" ? "ДИКИЙ" : "ЧВК")}"
                 : $"DEPLOYMENT  //  {(header[0].Length <= 4 ? "SITE " : string.Empty)}{header[0]}  //  {header[1]}";
+            RaidBrief.Apply(_variant, _random);
         }
 
         /// <summary>The second half of the subtitle: what stage the game is at.</summary>
