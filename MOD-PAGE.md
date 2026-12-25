@@ -72,6 +72,7 @@ In the F12 menu, under **CLASSIFIED**:
 - **BEAR Language** is Russian or English.
 - **Unit** keeps one unit, or leaves it on Random.
 - **Glitches** can be Off, Subtle or Heavy.
+- **Light Effects**: glows, embers and the projector beam. Off for a flat screen.
 - **Raid Loading** switches the terminal on for raid loads (off by default) and for the way back after a raid (on by default).
 
 Tick **Advanced settings** for the rest: **Layout, Background, Insignia Frame, Intro, Progress Bar, Ending** each pin one part instead of letting the unit choose, and the **Preview** section holds the preview and the showreel.

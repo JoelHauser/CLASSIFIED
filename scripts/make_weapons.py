@@ -1250,6 +1250,9 @@ BORE = ("mod_barrel", "mod_muzzle")
 BORE_HOUSING = ("mod_reciever", "mod_handguard", "mod_gas_block", "mod_sight_rear", "mod_sight_front")
 BELOW_BORE = ("mod_pistol_grip", "mod_pistolgrip")
 
+# Guns fed from a magazine that lies on top of the bore: it points up, not down.
+MAGAZINE_ON_TOP = {"p90"}
+
 
 def bore_parts(parts):
     """The points of the bore's parts (see BORE), else of the weapon's own body (a PP-91 has no other), as (n, 3) arrays."""
@@ -2220,7 +2223,8 @@ def make(iid, kind, preset, items, streaming, weapon, check=None, base=False):
         if sight is not None:
             flip_y = sight[1] < line[1]
         elif below is not None:
-            flip_y = below[1] > line[1]
+            on_top = not grips and iid.split("_")[0] in MAGAZINE_ON_TOP
+            flip_y = (below[1] < line[1]) if on_top else (below[1] > line[1])
         sign = np.array([-1.0 if flip_x else 1.0, -1.0 if flip_y else 1.0, 1.0])
         verts = verts * sign
         anchor_list = [(slot, p * sign) for slot, p in anchor_list]
