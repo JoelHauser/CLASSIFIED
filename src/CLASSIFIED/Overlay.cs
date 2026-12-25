@@ -369,6 +369,7 @@ namespace CLASSIFIED
             Stretch(_grid.rectTransform);
             Isolate(_glow);
             Isolate(_grid);
+            BuildMotes(c);
             BuildBackdropExtras(c);
             _corners = Shape.Create("Corners", c);
 
@@ -376,6 +377,7 @@ namespace CLASSIFIED
             Isolate(_emblem);
             _emblemGlow = MakeRaw("EmblemGlow", _emblem, Art.Radial, Primary);
             _alertGlow = MakeRaw("AlertGlow", _emblem, Art.Radial, Warn);
+            BuildRingLight();
             _ringTrack = Shape.Create("RingTrack", _emblem);
             _ringProgress = Shape.Create("RingProgress", _emblem);
             for (int i = 0; i < _frameParts.Length; i++)
@@ -383,9 +385,11 @@ namespace CLASSIFIED
                 _frameParts[i] = Shape.Create("Frame" + i, _emblem);
             }
             _insignia = InsigniaView.Create("Insignia", _emblem);
+            BuildLogoLight();
             _recLabel = MakeText("Rec", _emblem, TextAlignmentOptions.Right, Warn);
             _recLabel.text = "REC";
 
+            BuildWordLight(brand);
             // The RGB split's two copies sit behind the wordmark, hidden until a glitch.
             _wordmarkSplit = MakeText("WordmarkSplit", brand, TextAlignmentOptions.Center, Text);
             _wordmarkGhost = MakeText("WordmarkGhost", brand, TextAlignmentOptions.Center, Text);
@@ -415,6 +419,7 @@ namespace CLASSIFIED
                 fill.offsetMin = fill.offsetMax = Vector2.zero;
             }
             BuildSolidBar(r);
+            BuildBarLight(r);
 
             _labelSplit = MakeText("LabelSplit", r, TextAlignmentOptions.Left, Text);
             _labelGhost = MakeText("LabelGhost", r, TextAlignmentOptions.Left, Text);
@@ -435,6 +440,7 @@ namespace CLASSIFIED
 
             BuildTicker(c);
             BuildMemo(c);
+            BuildMemoLight();
 
             for (int b = 0; b < TearBands; b++)
             {
@@ -644,6 +650,7 @@ namespace CLASSIFIED
             _screen = null;
             _status = null;
             DeployScene.Uncover(_raidStarted);
+            DeployScene.UncoverMenu();
             _deployScreen = null;
             CanCancel = false;
             // The logos are only needed on screen; the next show lays out again and reloads them.
@@ -671,6 +678,7 @@ namespace CLASSIFIED
             // Close the run first: the times are how long it took to reach the menu.
             float elapsed = StartupTracker.Elapsed;
             StartupTracker.EndRun();
+            DeployScene.UncoverMenu();
             EndFx();
             _ringKick = 0f;
             if (!_previewing && !_showreel && !Deploying && _sessionLook == null)
@@ -681,6 +689,7 @@ namespace CLASSIFIED
             }
             _phase = Phase.Granted;
             _grantedAt = realTime;
+            _grantedClock = _animClock;
             _fading = false;
             _fadeProgress = 0f;
             _held = 0f;
@@ -759,6 +768,10 @@ namespace CLASSIFIED
                 {
                     return;
                 }
+                if (_phase == Phase.Loading && _introClock >= IntroLength && (!Deploying || StartupTracker.Preview))
+                {
+                    DeployScene.CoveredMenu(_screen);
+                }
             }
 
             // A dithered glow finished on its worker thread: swap it in.
@@ -799,6 +812,7 @@ namespace CLASSIFIED
             AnimateTicker();
             AnimateMemo(t);
             AnimateSheen(t);
+            AnimateLight(t, _introClock - IntroLength);
             AnimatePanels(t);
             UpdateCaption();
             if (_previewing && !_showreel)
@@ -998,6 +1012,7 @@ namespace CLASSIFIED
             SetText(_stepCounter, rx - barWidth * 0.25f, barTop + 20f * u, barWidth * 0.5f, 18f * u, 13f * u, 8f);
             SetText(_percent, rx + barWidth * 0.25f, barTop + 20f * u, barWidth * 0.5f, 18f * u, 13f * u, 8f);
             LayoutBar(rx, barWidth, barTop);
+            LayoutLight(rx, barWidth, barTop);
 
             SetText(_currentLabel, rx - barWidth * 0.15f, ry - 136f * u, barWidth * 0.7f, 30f * u, 21f * u, 4f);
             LayoutCountdownAlert(rx, barWidth, ry - 136f * u, u);
@@ -1159,6 +1174,7 @@ namespace CLASSIFIED
                 if (!first)
                 {
                     Beat(t);
+                    Pulse(t, 0.35f);
                 }
                 int firstStep = StartupTracker.FirstStep;
                 _stepCounter.text = Words("ЭТАП", "STEP") + $" <mspace=0.62em>{current - firstStep + 1:00}</mspace> / {StartupTracker.RunSteps:00}";

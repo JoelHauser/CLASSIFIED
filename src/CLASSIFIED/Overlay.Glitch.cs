@@ -402,10 +402,16 @@ namespace CLASSIFIED
         private void StartFinale(float t)
         {
             _finaleLength = 0f;
+            if (Lit)
+            {
+                GrantLight(t);
+                // Long enough to be seen before the fade.
+                _finaleLength = 0.45f;
+            }
             if (_variant.Glitches != GlitchLevel.Off)
             {
                 Burst(t);
-                _finaleLength = BurstFor;
+                _finaleLength = Mathf.Max(_finaleLength, BurstFor);
             }
             switch (_variant.Outro)
             {
