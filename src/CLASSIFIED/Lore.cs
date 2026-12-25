@@ -250,7 +250,7 @@ namespace CLASSIFIED
                 return template;
             }
             string[] boss = Bosses[random.Next(Bosses.Length)];
-            Spot spot = Maps[random.Next(Maps.Length)];
+            Spot spot = PickSpot(template, random);
             string nick = StartupTracker.Nickname;
             string side = StartupTracker.Side ?? StartupTracker.LastSide;
             string own = string.IsNullOrEmpty(side) ? (random.Next(2) == 0 ? "USEC" : "BEAR") : side;
@@ -270,6 +270,36 @@ namespace CLASSIFIED
                 .Replace("{n3}", random.Next(40, 400).ToString())
                 .Replace("{n4}", random.Next(3, 6).ToString())
                 .Replace("{pct}", random.Next(8, 140).ToString());
+        }
+
+        /// <summary>What would contradict the raid about to start if it named that raid's map.</summary>
+        private static readonly string[] Conditions = { "NIGHT", "DUSK", "DARK", "SNOW", "FOG", "WEATHER", "VISIBILITY" };
+
+        /// <summary>
+        /// Where a line happens: the map it already names, if it names one. While a raid loads
+        /// (and may be named) more often than not the raid's own map; anywhere otherwise.
+        /// </summary>
+        private static Spot PickSpot(string template, System.Random random)
+        {
+            foreach (Spot named in Maps)
+            {
+                if (template.Contains("{place}") && template.Contains(named.Map))
+                {
+                    return named;
+                }
+            }
+            string destination = RaidBrief.Destination;
+            int here = destination == null ? -1 : System.Array.FindIndex(Maps, m => m.Map == destination);
+            if (here < 0)
+            {
+                return Maps[random.Next(Maps.Length)];
+            }
+            if (System.Array.Exists(Conditions, template.Contains))
+            {
+                // Its light and weather are made up, the raid's are not: somewhere else.
+                return Maps[(here + random.Next(1, Maps.Length)) % Maps.Length];
+            }
+            return Maps[random.Next(100) < 60 ? here : random.Next(Maps.Length)];
         }
 
         /// <summary>A few intel headlines for the ticker.</summary>
