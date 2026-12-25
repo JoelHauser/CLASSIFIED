@@ -318,7 +318,7 @@ namespace CLASSIFIED
                 "Only matters when Deploy Screen Overhaul is installed too, since both draw the raid loading screen. "
                 + "Stand Aside leaves raid loads to it; Take Turns alternates raids; Always Terminal shows this terminal every raid.");
             ShowMapName = Config.Bind("Raid Loading", "Show Map Name", false,
-                "Name the map on the raid-loading terminal. Off gives it a site code instead.");
+                "Name the map, and your tasks there, on the raid-loading terminal. Off gives the map a site code and keeps the messages vague.");
             LoadFps = Config.Bind("Raid Loading", "Frame Rate While Loading Raids", LoadFrameRate.Unlocked,
                 "With Show While Loading Raids on: Unlocked leaves the frame rate to the game. A limit lets the game load more of the raid in each frame, "
                 + "so the raid loads sooner, while the terminal draws at about that frame rate. Only while the raid loads: the raid itself is never affected.");

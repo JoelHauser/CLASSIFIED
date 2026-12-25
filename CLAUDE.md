@@ -5,12 +5,12 @@ BepInEx client plugin for SPT 4.1.x: a BEAR or USEC faction terminal over the ga
 ## SPT 5.0 port (branch spt-5.0, worktree H:\SPTMods\_spt5\CLASSIFIED)
 
 State 2026-12-16: 2.0.0, installed in H:\SPT5.X, loads without errors on BepInEx be.86 / Il2CppInterop 1.6.25 / SPTushonka 40f94a9 (EFT
-1.3.5, IL2CPP). RELEASED on GitHub 2026-12-19 as v2.0.0 ("(SPT 5.0)", not marked Latest: the 4.1 release stays Latest), branch spt-5.0 pushed; installed in H:\SPT5.X = the release zip. Fixes asked for on 5.0 stay on this branch: don't edit the 4.1 source for them without asking Joel.
+1.3.5, IL2CPP). RELEASED on GitHub 2026-12-19 as v2.0.0 ("(SPT 5.0)", not marked Latest: the 4.1 release stays Latest), branch spt-5.0 pushed; the 5.0 install is H:\5PT since 2026-12-22 (SPT5.X is gone). Fixes asked for on 5.0 stay on this branch: don't edit the 4.1 source for them without asking Joel.
 
 - **Every patch goes through SPT's `ModulePatch`** (`ClassifiedPatch.cs`): SPT will disable 5.0 client mods that patch with `[HarmonyPatch]`, `PatchAll` or
   `harmony.Patch` (analyzer SPT0014; not enforced as of 2026-12-16). One small class per target, next to the method it forwards to.
   All share the mod's Harmony id, so `UnpatchSelf` on it still takes them off. Where notes below say "Harmony hooks", on 5.0 read this.
-- Build: `dotnet build <client csproj> -c Release -p:SPTPath=H:/SPT5.X -p:DeployToSPT=false`. Then SPT's analyzer
+- Build: `dotnet build <client csproj> -c Release -p:SPTPath=H:/5PT -p:DeployToSPT=false`. Then SPT's analyzer
   (`SPTushonka.Analyzers.IL2CPP`) and SPTStudy's `tools/jitcheck`. IL2CPP traps and the ModulePatch recipe: H:\SPTMods\SPTStudy (trap 43, docs/12).
 - Has 4.1's 1.4.0 (2026-12-16): the 193 regenerated item models, Kit.Data.cs (CR 200DS gone) and scripts/armory.py + make_weapons.py are main's
   files as they are (copied, not merged). Not yet seen in game: the debrief table's weapons the right way up and whole (Ctrl+F6).
@@ -44,7 +44,17 @@ While this terminal covers a raid load (`DeployScene.Cover` from `BeginDeploy`, 
 - On Uncover, the canvases always come back. The background and the model come back only if `TimeHasCome`/`FinalCountdown` is still the current screen and the raid has not started: anywhere else the game sets the environment itself.
 - The deploy screen keeps running underneath. The terminal never takes input; Esc calls `AbortMatching` while the game allows cancelling.
 
+## Step times and the raid's own messages (2026-12-25, not run in game yet)
+
+- `LoadHistory.cs`: the last five times per step, kept by context (`launch`, `signin`, `return`, `deploy.<map>`, `deploy.any`), in the timings file as `H.<context>.<step>=a;b;c` (-1 = passed over). A run is weighed by the **median**. A map never loaded uses `deploy.any`, and gets no slow-step warning. `StartupTracker.Carry` brings the old one-value-per-step file over.
+- "Starting the raid" is split by calls the game makes in order: `ClientMetricsEvents.SetPlayerSpawnEvent` (operator), `PlayerCameraController.Create` (loot), `ClientMetricsEvents.SetGamePooled` (hostiles), `InGameMemoryManagement.EnterRaidMemoryMode` (final checks). `ReachDeploy` ignores them before the map step; a missing one is only a skipped step.
+- `RaidBrief.cs`: map, time of day, season, tasks on that map, weather. Rules: with **Show Map Name off nothing may name the map or a task**; made-up lines never contradict the raid (`Lore.PickSpot`); no server requests. The game first sets **random test weather**, the real one only after final checks, hence the step guard in `NoteWeather`.
+- The 5.0 launch has its own twelve steps, from the order in a real 1.3.5 log. After a raid the tasks and traders are fetched before the voice, on a launch after it (`Patches.MenuData`).
+- `AbstractGame.SetMatchmakerStatus` has an empty body shared with other methods: never patch it. 5.0 therefore shows no loot percentage.
+
 ## Status
 
-- 1.3.0 (DeployScene and the frame-rate setting) went out as a pre-release on 2026-11-23, **before any in-game test**. 1.2.0 is still Latest.
-- To check before promoting it: the log lines from DeployScene; Esc during a load; no menu flash at raid start; a later raid with the terminal off still shows the game's loading screen normally (the canvases came back); load times with a limit against Unlocked.
+- **Leaving off (2026-12-25):** the step times and raid messages above are committed on `spt-5.0` and installed in `H:\5PT`, not run in game, not released. The version is still 2.0.0, so **the log cannot tell this build from the release**: look for "Placing your operator" in a raid load. Bump it before releasing.
+- Checked: builds; the tracker and the briefing offline with a fake clock and copies of real timings files; the analyzer and jitcheck are clean.
+- To check in game (F12 > Raid Loading > Show While Loading Raids on; with both sister mods installed they take turns by launch): the twelve launch steps come in order, no long stall on "Connecting to server"; after a raid, "Loading tasks and traders"; the four new raid steps come in order; the second raid on a map runs an even bar; the orders fits the raid; the weather line shows before the countdown; the old times carried over.
+

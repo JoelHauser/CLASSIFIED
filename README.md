@@ -6,7 +6,7 @@ For SPT 4.1.x. Client only.
 
 ## What it does
 
-- **The real load.** The fifteen steps EFT runs, from verifying game files to opening the main menu, each timed, with a log of the ones done. The bar is timed against your own previous launches.
+- **The real load.** The twelve steps EFT runs, from verifying game files to opening the main menu, each timed, with a log of the ones done. The bar is timed against your own previous launches.
 - **Your faction's own look.** Nothing borrowed from TerraGroup's terminal:
   - BEAR is Soviet hardware and speaks Russian: a staff map, aerial film or typed orders behind it; a PSO-1 reticle, a panel gauge or a riveted plate round the insignia; panel lamps or punched tape for the bar; a riveted border with a secrecy stamp; it opens with the stamp coming down.
   - USEC is a modern tactical display: an MGRS map, satellite imagery or an operation order behind it; a holographic HUD, a mil-dot scope or a target lock; a ruler or clean segments; a chamfered frame under classification banners; it opens with a secure boot.

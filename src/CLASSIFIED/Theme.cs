@@ -595,8 +595,9 @@ namespace CLASSIFIED
                 }
                 v.Notices[i] = notice;
             }
-            // Now and then one of them is about the operator's own tasks, when they are known.
-            if (!preview && count > 0 && StartupTracker.Quests.Count > 0 && random.Next(100) < 60)
+            // Now and then one of them is about the operator's own tasks, when they are known. A raid
+            // load has its own (see RaidBrief): the ones to do on that map.
+            if (!preview && count > 0 && !RaidBrief.Live && StartupTracker.Quests.Count > 0 && random.Next(100) < 60)
             {
                 Notice quest = QuestIntel.Make(random, t.Faction, v.Notices[count - 1].At);
                 if (quest != null)
@@ -730,16 +731,23 @@ namespace CLASSIFIED
         private readonly System.Random _random;
         private readonly List<string> _division;
         private readonly string[] _common;
+        private readonly bool _russian;
 
         internal Chatter(System.Random random, Theme theme)
         {
             _random = random;
             _division = Correspondence.ChatterFor(theme);
             _common = Correspondence.CommonChatter(theme.Faction);
+            _russian = theme.Faction == Faction.Bear && Overlay.BearRussian;
         }
 
         internal string Next()
         {
+            string weather = RaidBrief.TakeWeather(_russian);
+            if (weather != null)
+            {
+                return ":: " + weather;
+            }
             // The network watches the whole region: about a third of the chatter is intel. (The
             // unsigned notes are too long for this one line; they arrive as notices instead.)
             int roll = _random.Next(100);
