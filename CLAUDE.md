@@ -39,7 +39,7 @@ State 2026-12-16: 2.0.0, installed in H:\SPT5.X, loads without errors on BepInEx
 While this terminal covers a raid load (`DeployScene.Cover` from `BeginDeploy`, `Uncover` from `Hide` and `GrantDeploy`):
 
 - The game's `MatchmakerTimeHasCome.ShowPlayerModel` (a turntable PMC) is skipped.
-- Once the intro is over (`Covered`, every frame from `WatchDeploy`): the menu's `EnvironmentUI` scene and camera go off (`EnvironmentUIRoot.SetCameraActive`, not `ShowCameraContainer`, which would switch the game's main camera on). The deploy screen, final countdown, `MenuTaskBar` and `_bottomPanelBackground` stop drawing: their Canvas is disabled, or a disabled Canvas is added and destroyed afterwards.
+- Once the intro is over (`Covered`, every frame from `WatchDeploy`): the menu's `EnvironmentUI` scene and camera go off (`EnvironmentUIRoot.SetCameraActive`, not `ShowCameraContainer`, which would switch the game's main camera on). The deploy screen and final countdown stop drawing: their own Canvas is disabled. **Never add a Canvas to a game object to hide it, and leave `MenuTaskBar` / `_bottomPanelBackground` alone**: neither has a Canvas and both are inactive at launch; adding and destroying one is the suspected cause of the broken main-menu tab bar (2026-12-26).
 - Setting **Frame Rate While Loading Raids** (Unlocked by default, which changes nothing). The user's rule: **the default must never lower FPS**. A 30/20/15 limit raises the `JobScheduler` force-mode multiplier (the game's loader runs `FrameTicks/2 * multiplier` per frame; the game uses 3) and `Application.backgroundLoadingPriority`. Both are restored on Uncover, the priority only if nothing changed it since.
 - On Uncover, the canvases always come back. The background and the model come back only if `TimeHasCome`/`FinalCountdown` is still the current screen and the raid has not started: anywhere else the game sets the environment itself.
 - The deploy screen keeps running underneath. The terminal never takes input; Esc calls `AbortMatching` while the game allows cancelling.
@@ -54,7 +54,7 @@ While this terminal covers a raid load (`DeployScene.Cover` from `BeginDeploy`, 
 
 ## Nothing drawn under the terminal (2026-12-25, not run in game yet)
 
-- Raid loads: `DeployScene.Covered` (above). Launch, return from a raid and the preview: `DeployScene.CoveredMenu`, from `Tick` once the intro is over. The game's profile loading screen keeps the menu's 3D background and camera on; the camera *components* go off (the game toggles their objects itself), plus that screen's canvas and the menu bar. `UncoverMenu` in `Grant` and `Hide`: back before the closing line, so the menu is warm when it shows.
+- Raid loads: `DeployScene.Covered` (above). Launch, return from a raid and the preview: `DeployScene.CoveredMenu`, from `Tick` once the intro is over. The game's profile loading screen keeps the menu's 3D background and camera on; the camera *components* go off (the game toggles their objects itself). The menu bar and that screen's canvas are not touched (see above). `UncoverMenu` in `Grant` and `Hide`: back before the closing line, so the menu is warm when it shows.
 - The raid's own camera is left alone on purpose: the game keeps it off until the countdown, and those seconds compile shaders under the terminal instead of at spawn.
 - With both mods installed, ACCESS GRANTED asks CLASSIFIED whose launch it is (`ShowThisLaunch`, and once more on the terminal's first frame). Before this it played in full under CLASSIFIED's on every CLASSIFIED launch.
 
@@ -73,6 +73,7 @@ While this terminal covers a raid load (`DeployScene.Cover` from `BeginDeploy`, 
 
 ## Status
 
+- **3.0.0 (2026-12-26):** the 4.1 (`main`) and 5.0 (`spt-5.0`) builds share one version number from here on: bump both together. One GitHub post, tag v3.0.0 on `main`, marked Latest, both zips attached. Only change: the main menu's tab bar is left alone (it broke after launch). Joel saw the bar fixed on 4.1 after a CLASSIFIED launch; the way back from a raid and 5.0 not yet checked.
 - **2.1.0 (2026-12-25):** full release on GitHub (never Latest: that stays with 4.1) (tag v2.1.0 on `spt-5.0`) and installed in `H:\5PT`. It holds the step times and raid messages, the light effects, nothing drawn under the terminal and the P90 fix. Joel confirmed it in game the same day.
 - The log now names the version, so `2.1.0` in it is this build.
 - Checked: builds; the tracker and the briefing offline with a fake clock and copies of real timings files; the analyzer and jitcheck are clean.
