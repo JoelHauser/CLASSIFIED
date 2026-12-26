@@ -32,7 +32,7 @@ namespace CLASSIFIED
     /// - The deploy screen's player model (a turntable view of the PMC, loaded once the raid's
     ///   pools are ready) is never loaded.
     /// - Once the terminal's intro is over, the main menu's 3D background and its camera go off,
-    ///   and so do the game's own deploy and countdown screens and the menu bar under them. They
+    ///   and so do the game's own deploy and countdown screens under them. They
     ///   stop being drawn: their canvases are switched off, never the screens themselves, which
     ///   keep running exactly as before.
     ///
@@ -78,7 +78,6 @@ namespace CLASSIFIED
         {
             public GameObject Owner;
             public Canvas Canvas;
-            public bool Added;
             public bool WasEnabled;
         }
 
@@ -141,12 +140,6 @@ namespace CLASSIFIED
                 _sceneOff = true;
                 SceneOff();
                 HideCanvas(_screen != null ? _screen.gameObject : null);
-                PreloaderUI preloader = MonoBehaviourSingleton<PreloaderUI>.Instantiated ? MonoBehaviourSingleton<PreloaderUI>.Instance : null;
-                if (preloader != null)
-                {
-                    HideCanvas(preloader.MenuTaskBar != null ? preloader.MenuTaskBar.gameObject : null);
-                    HideCanvas(preloader._bottomPanelBackground);
-                }
                 ClassifiedPlugin.Logger.LogInfo("Raid load: the game's screens under the terminal are no longer drawn.");
             }
             if (_countdown != null)
@@ -224,11 +217,11 @@ namespace CLASSIFIED
         /// <summary>
         /// Every frame of any other load once the terminal's intro is over: the game's profile
         /// loading screen keeps the main menu's 3D background on, camera and all, under the
-        /// terminal. Its cameras stop drawing, and so do that screen and the menu bar. Only the
+        /// terminal. Its cameras stop drawing. Only the
         /// camera components go off: the game switches their objects on and off itself, and
         /// swaps the background as it loads, so this looks again every few frames.
         /// </summary>
-        internal static void CoveredMenu(ProfileLoadingScreen screen)
+        internal static void CoveredMenu()
         {
             if (_menuCovered && Time.frameCount % 10 != 0)
             {
@@ -237,13 +230,6 @@ namespace CLASSIFIED
             _menuCovered = true;
             try
             {
-                HideCanvas(screen != null ? screen.gameObject : null);
-                PreloaderUI preloader = MonoBehaviourSingleton<PreloaderUI>.Instantiated ? MonoBehaviourSingleton<PreloaderUI>.Instance : null;
-                if (preloader != null)
-                {
-                    HideCanvas(preloader.MenuTaskBar != null ? preloader.MenuTaskBar.gameObject : null);
-                    HideCanvas(preloader._bottomPanelBackground);
-                }
                 if (!MonoBehaviourSingleton<EnvironmentUI>.Instantiated)
                 {
                     return;
@@ -334,8 +320,8 @@ namespace CLASSIFIED
 
         /// <summary>
         /// Stops a piece of the game's interface being drawn, without touching the object itself:
-        /// its own canvas is switched off, or, if it has none, a switched-off one is added (a
-        /// canvas that is off draws nothing under it) and taken away again afterwards.
+        /// its own canvas is switched off. One without a canvas is left alone: adding one and taking
+        /// it away again is not safe on the menu's tab bar, which is inactive during the launch.
         /// </summary>
         private static void HideCanvas(GameObject owner)
         {
@@ -353,12 +339,11 @@ namespace CLASSIFIED
             try
             {
                 Canvas canvas = owner.GetComponent<Canvas>();
-                bool added = canvas == null;
-                if (added)
+                if (canvas == null)
                 {
-                    canvas = owner.AddComponent<Canvas>();
+                    return;
                 }
-                Hidden.Add(new HiddenCanvas { Owner = owner, Canvas = canvas, Added = added, WasEnabled = added || canvas.enabled });
+                Hidden.Add(new HiddenCanvas { Owner = owner, Canvas = canvas, WasEnabled = canvas.enabled });
                 canvas.enabled = false;
             }
             catch (Exception e)
@@ -378,14 +363,7 @@ namespace CLASSIFIED
                     {
                         continue;
                     }
-                    if (hidden.Added)
-                    {
-                        UnityEngine.Object.Destroy(hidden.Canvas);
-                    }
-                    else
-                    {
-                        hidden.Canvas.enabled = hidden.WasEnabled;
-                    }
+                    hidden.Canvas.enabled = hidden.WasEnabled;
                 }
                 catch (Exception e)
                 {
