@@ -1906,6 +1906,7 @@ namespace CLASSIFIED
 
             private readonly List<TextMeshProUGUI> _tasks = new List<TextMeshProUGUI>();
             private Shape _taskMarker;
+            private int _taskMarked = -1;
             private TextMeshProUGUI _taskReading;
             private float _taskTop;
             private float _taskRow;
@@ -1930,6 +1931,7 @@ namespace CLASSIFIED
                 }
                 lines.Commit();
                 _taskMarker = Draw();
+                _taskMarked = -1;
                 _taskReading.text = $"{quests.Count:00} " + Ru("ЗАДАЧ", "OPEN");
             }
 
@@ -1941,6 +1943,11 @@ namespace CLASSIFIED
                 }
                 // One task at a time comes under the cursor, as if being read.
                 int at = UMath.FloorToInt(t / 3f) % _tasks.Count;
+                if (at == _taskMarked)
+                {
+                    return;
+                }
+                _taskMarked = at;
                 float y = _taskTop - at * _taskRow;
                 _taskMarker.Clear();
                 _taskMarker.RoundedRect(P(UMath.Center(_panel).x, y), (UMath.Width(_panel) - 16f) * U, 24f * U, 0f, A(T.Accent, 22));

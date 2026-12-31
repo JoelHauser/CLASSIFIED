@@ -4,42 +4,52 @@ using Il2CppInterop.Runtime.InteropTypes.Arrays;
 namespace CLASSIFIED
 {
     /// <summary>
-    /// A growable list kept in an IL2CPP array, for mesh data rebuilt every frame. On IL2CPP the
-    /// Mesh setters take Il2CppStructArray, and converting a C# List each frame would allocate a new
-    /// IL2CPP array every time; this one is reused, written in place through its indexer (a direct
-    /// memory write, no native call), and handed over with a start and length.
+    /// A growable list of mesh data that is refilled again and again. It is filled in a C# array,
+    /// where a write is just a write, and copied to the IL2CPP array the Mesh setters take in one
+    /// go by <see cref="Upload"/>. Writing to the IL2CPP array directly costs a call into the game
+    /// for every element (its indexer asks for the length each time), which was most of the
+    /// terminal's cost during a load.
     /// </summary>
     internal sealed class Il2CppBuffer<T> where T : unmanaged
     {
-        public Il2CppStructArray<T> Array { get; private set; }
+        private T[] _items;
+        private Il2CppStructArray<T> _array;
 
         public int Count { get; private set; }
 
         public Il2CppBuffer(int capacity)
         {
-            Array = new Il2CppStructArray<T>(Math.Max(4, capacity));
+            _items = new T[Math.Max(4, capacity)];
         }
 
-        public T this[int index]
-        {
-            get => Array[index];
-            set => Array[index] = value;
-        }
+        public T this[int index] => _items[index];
 
         public void Clear() => Count = 0;
 
         public void Add(T value)
         {
-            if (Count == Array.Length)
+            if (Count == _items.Length)
             {
-                var bigger = new Il2CppStructArray<T>(Array.Length * 2);
-                for (int i = 0; i < Count; i++)
-                {
-                    bigger[i] = Array[i];
-                }
-                Array = bigger;
+                System.Array.Resize(ref _items, Count * 2);
             }
-            Array[Count++] = value;
+            _items[Count++] = value;
+        }
+
+        /// <summary>
+        /// The contents as an IL2CPP array, reused from one call to the next. It is the size of the
+        /// first contents exactly, since most drawings are made once, and doubles after that: the
+        /// Mesh setters upload the whole of it. Past <see cref="Count"/> it holds leftovers, which
+        /// no triangle may use. Buffers with the same count at every upload stay the same length.
+        /// </summary>
+        public Il2CppStructArray<T> Upload()
+        {
+            int length = _array == null ? 0 : _array.Length;
+            if (_array == null || length < Count)
+            {
+                _array = new Il2CppStructArray<T>(Math.Max(4, Math.Max(Count, length * 2)));
+            }
+            _items.AsSpan(0, Count).CopyTo(_array.AsSpan());
+            return _array;
         }
     }
 }

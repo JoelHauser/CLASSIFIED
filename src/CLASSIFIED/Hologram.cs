@@ -816,9 +816,8 @@ namespace CLASSIFIED
         // The mesh, built straight into these lists and handed to the canvas renderer: the UI's
         // own VertexHelper keeps eight lists per vertex and was most of the cost.
         private Mesh _mesh;
-        // Started small and grown by doubling: mesh.vertices/colors32 take the whole array (the ranged setters have
-        // invalid interop IL), so every rebuild uploads the full capacity. Grown to the model's peak, the unused tail
-        // stays under half; the three vertex buffers grow in step, so their lengths always match.
+        // mesh.vertices/colors32 take the whole array (the ranged setters have invalid interop IL), so every rebuild
+        // uploads the full capacity. The three vertex buffers are filled in step, so their lengths always match.
         private readonly Il2CppBuffer<Vector3> _positions = new Il2CppBuffer<Vector3>(1024);
         private readonly Il2CppBuffer<Color32> _colors = new Il2CppBuffer<Color32>(1024);
         private readonly Il2CppBuffer<Vector2> _uvs = new Il2CppBuffer<Vector2>(1024);
@@ -867,10 +866,10 @@ namespace CLASSIFIED
             _mesh.Clear();
             // Property setters, whole buffers: every SetVertices/SetColors array overload ends in an interop wrapper with invalid IL
             // (InvalidProgramException). Unused tail vertices are never indexed, so nothing extra draws.
-            _mesh.vertices = _positions.Array;
-            _mesh.colors32 = _colors.Array;
-            _mesh.SetUVs(0, _uvs.Array);
-            _mesh.SetTriangles(_indices.Array, 0, _indices.Count, 0, false, 0);
+            _mesh.vertices = _positions.Upload();
+            _mesh.colors32 = _colors.Upload();
+            _mesh.SetUVs(0, _uvs.Upload());
+            _mesh.SetTriangles(_indices.Upload(), 0, _indices.Count, 0, false, 0);
             canvasRenderer.SetMesh(_mesh);
             StartupTracker.NoteTerminal((System.Diagnostics.Stopwatch.GetTimestamp() - start) / (float)System.Diagnostics.Stopwatch.Frequency, frame: false);
         }

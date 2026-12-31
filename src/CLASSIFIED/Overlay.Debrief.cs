@@ -137,6 +137,7 @@ namespace CLASSIFIED
             private TextMeshProUGUI _lineLabel;
             private int _shownAzimuth = -1;
             private Shape _leaders;
+            private bool _leadersDrawn;
             private readonly List<Callout> _callouts = new List<Callout>();
 
             private sealed class Callout
@@ -149,6 +150,8 @@ namespace CLASSIFIED
                 internal float X;
                 internal bool Placed;
                 internal float Shown;
+                /// <summary>Whether the label is switched on, as every label is when made.</summary>
+                internal bool Active = true;
             }
 
             private void BuildArmory(Rect zone)
@@ -488,6 +491,7 @@ namespace CLASSIFIED
             /// </summary>
             private void AnimateCallouts(bool built)
             {
+                bool drawn = false;
                 _leaders.Clear();
                 float side = UMath.Abs(UMath.Cos(_yaw));
                 float show = built ? UMath.Clamp01((side - 0.7f) / 0.2f) : 0f;
@@ -508,9 +512,14 @@ namespace CLASSIFIED
                         c.Shown = UMath.MoveTowards(c.Shown, show, Dt * 3f);
                         if (c.Shown <= 0.01f)
                         {
-                            c.Label.gameObject.SetActive(false);
+                            if (c.Active)
+                            {
+                                c.Active = false;
+                                c.Label.gameObject.SetActive(false);
+                            }
                             continue;
                         }
+                        drawn = true;
                         Vector2 at = c.Screen;
                         float y = c.Below ? _rowBottom : _rowTop;
                         float dir = c.Below ? -1f : 1f;
@@ -521,12 +530,21 @@ namespace CLASSIFIED
                         _leaders.Line(new Vector2 { x = at.x, y = knee }, new Vector2 { x = c.X, y = y }, 1.1f * U, line);
                         float half = c.Width * 0.5f * U;
                         _leaders.Line(new Vector2 { x = c.X - half, y = y }, new Vector2 { x = c.X + half, y = y }, 1.1f * U, line);
-                        c.Label.gameObject.SetActive(true);
+                        if (!c.Active)
+                        {
+                            c.Active = true;
+                            c.Label.gameObject.SetActive(true);
+                        }
                         c.Label.rectTransform.anchoredPosition = new Vector2 { x = c.X, y = y + dir * 8f * U };
                         c.Label.alpha = c.Shown;
                     }
                 }
-                _leaders.Commit();
+                // Nothing to draw now or last time: the mesh is already empty.
+                if (drawn || _leadersDrawn)
+                {
+                    _leadersDrawn = drawn;
+                    _leaders.Commit();
+                }
             }
 
             /// <summary>Labels in a row: each over its part where it can be, in order, apart, and inside the zone.</summary>

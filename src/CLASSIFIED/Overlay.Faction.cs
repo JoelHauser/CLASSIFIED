@@ -516,6 +516,7 @@ namespace CLASSIFIED
                     p.Disc(new Vector2 { x = s - 4f * u, y = s + 16f * u }, 3.5f * u, Warn);
                     _recLabel.gameObject.SetActive(true);
                     _recLabel.text = "TRK";
+                    _locked = false;
                     SetText(_recLabel, s - 40f * u, s + 16f * u, 60f * u, 16f * u, 11f * u, 6f);
                     break;
                 }
@@ -536,6 +537,9 @@ namespace CLASSIFIED
         /// <summary>The pointer's angle, and the lock's brackets closing in. Called by AnimateFrame.</summary>
         private float PointerAngle() => _pointerStart - _pointerSweep * _shownFraction;
 
+        /// <summary>What the label by the lock frame says: LOCK, or TRK until then.</summary>
+        private bool _locked;
+
         private void AnimateLock(float t)
         {
             if (_lockPart < 0)
@@ -546,7 +550,12 @@ namespace CLASSIFIED
             float close = 1f - _shownFraction;
             float scale = 1f + 0.22f * close * close + 0.04f * _beat + 0.01f * UMath.Sin(t * 7f) * (1f - _shownFraction);
             _frameParts[_lockPart].rectTransform.localScale = new Vector3 { x = scale, y = scale, z = 1f };
-            _recLabel.text = _shownFraction > 0.85f ? "LOCK" : "TRK";
+            bool locked = _shownFraction > 0.85f;
+            if (locked != _locked)
+            {
+                _locked = locked;
+                _recLabel.text = locked ? "LOCK" : "TRK";
+            }
         }
 
         // ---- intros ---------------------------------------------------------------------------
