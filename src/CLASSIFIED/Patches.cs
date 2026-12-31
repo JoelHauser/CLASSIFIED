@@ -243,6 +243,9 @@ namespace CLASSIFIED
             DeployHook(AccessTools.Method(typeof(MatchmakerFinalCountdown), nameof(MatchmakerFinalCountdown.Show), new[] { typeof(MatchmakerFinalCountdown.FinalCountdownScreenController) }), nameof(CountdownShown), t => new CountdownShownPatch(t).Enable());
             DeployHook(AccessTools.Method(typeof(GameWorld), nameof(GameWorld.OnGameStarted)), nameof(RaidStarted), t => new RaidStartedPatch(t).Enable());
 
+            // Every cutscene played in a raid goes through this, before its first frame.
+            DeployHook(AccessTools.Method(typeof(CommonAssets.Scripts.Cutscenes.CutscenesClientController), nameof(CommonAssets.Scripts.Cutscenes.CutscenesClientController.StartShowTimeline)), nameof(CutsceneStarting), t => new CutsceneStartingPatch(t).Enable());
+
             // Inside "Starting the raid", which the deploy screen is told nothing about: the points
             // the game itself passes, in this order. A game that skips one just shows fewer steps.
             DeployHook(AccessTools.Method(typeof(EFT.Utilities.ClientMetricsEvents), nameof(EFT.Utilities.ClientMetricsEvents.SetPlayerSpawnEvent)), nameof(OperatorSpawning), t => new OperatorSpawningPatch(t).Enable());
@@ -348,6 +351,8 @@ namespace CLASSIFIED
             // Whatever else is still up, the raid is live: it must never play behind the terminal.
             Overlay.StepAsideForRaid("the raid started");
         }
+
+        private static void CutsceneStarting() => Overlay.CutsceneStarted("a cutscene is starting in the raid");
 
         private static void Voice() => StartupTracker.Reach(StepId.Voice);
 
@@ -603,6 +608,17 @@ namespace CLASSIFIED
 
             [SPTushonka.Reflection.Patching.PatchPostfix]
             private static void Postfix() => RaidStarted();
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        private sealed class CutsceneStartingPatch : ClassifiedTargetPatch
+        {
+            internal CutsceneStartingPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static void Prefix() => CutsceneStarting();
         }
 
         /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>

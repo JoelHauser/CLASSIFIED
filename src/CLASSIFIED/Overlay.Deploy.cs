@@ -112,6 +112,43 @@ namespace CLASSIFIED
             o.Hide();
         }
 
+        /// <summary>
+        /// The game is playing a cutscene. It goes at once, with no closing line or fade, whatever
+        /// it was showing: a cutscene must never play behind the terminal. The tutorial is the case
+        /// that matters: it has an intro video where every other raid has the final countdown, so the
+        /// raid only says it has started once the video is over.
+        /// </summary>
+        internal static void CutsceneStarted(string what)
+        {
+            Overlay o = _instance;
+            if (o == null || o._phase == Phase.Hidden)
+            {
+                return;
+            }
+            ClassifiedPlugin.Logger.LogInfo($"Terminal stepping aside: {what}.");
+            if (o.Deploying)
+            {
+                // The load is done, so its times count. And the deploy screen may still be the
+                // current one: this keeps the menu background from coming back over the cutscene.
+                o._raidStarted = true;
+                StartupTracker.EndRun();
+            }
+            else
+            {
+                StartupTracker.AbortRun(what);
+            }
+            o.Hide();
+        }
+
+        /// <summary>Whether the game's current screen is a cutscene: the full-screen intro video, or one played in the raid.</summary>
+        private static bool CutsceneShowing()
+        {
+            // _instance, not Instance: the property creates a manager if there is none.
+            EftScreenManager manager = EftScreenManager._instance;
+            return manager != null
+                && (manager.CheckCurrentScreen(EEftScreenType.IntroVideo) || manager.CheckCurrentScreen(EEftScreenType.CutsceneSubtitles));
+        }
+
         /// <summary>Esc cancels the raid while the game allows it. Called every frame by the plugin.</summary>
         internal static void DeployInput()
         {
